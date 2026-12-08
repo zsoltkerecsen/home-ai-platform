@@ -1,4 +1,4 @@
-# Családi AI Platform – Rendszerspecifikáció v0.1
+# Családi AI Platform – Rendszerspecifikáció v0.2
 
 2026-12-08 · Zsolt
 
@@ -19,22 +19,22 @@ A javaslat egy saját üzemeltetésű, csak meghívott családtagok által elér
 
 **Hatókörön kívül (v0.1)**: natív mobilalkalmazás (helyette telepíthető PWA), hangalapú csevegés, külső (nem családtag) felhasználók, nyilvános internetes megosztás.
 
-**Feltételezések** (javítsd, ha bármelyik nem stimmel)
+**Döntések** (Zsolt válaszai alapján, 2026-12-08)
 
-- F1. Felhasználók száma 4–8 fő, egyszerre legfeljebb 2–3 aktív.
-- F2. Egy admin van (te), aki meghív, kulcsokat kezel és kvótát állít.
-- F3. A „publikus” mindig csak a bejelentkezett családtagokat jelenti, sosem az internetet.
-- F4. Van egy kis szerver vagy olcsó felhőgép (pl. otthoni mini PC vagy 5–10 €/hó VPS), ahol a rendszer fut.
-- F5. A felület magyar nyelvű, de a modellekkel bármilyen nyelven lehet beszélni.
-- F6. Gyerekek is használhatják, ezért kell szerepkör szerinti korlátozás (modell, költség, agentek).
+- D1. 6 felhasználó, köztük kiskorú is; a gyerek szerepkör és tartalomszűrő ezért MVP-követelmény.
+- D2. Egy admin van: az, aki a családot létrehozza (most Zsolt). Ő hív meg mindenkit.
+- D3. A „publikus” mindig csak a rendszeren belüli, bejelentkezett tagokat jelenti, sosem az internetet.
+- D4. Bárhonnan elérhetőnek kell lennie; első körben Google Cloudon (GCP) fut. Az otthoni NAS és Debian szerver mentési célpont, később futtatási alternatíva.
+- D5. A felület magyar és angol (tagonként választható), a modellek bármilyen nyelven válaszolnak.
+- D6. A havi API-keret állítható: a család egészére és tagonként is.
+- D7. Az admin láthatja a tagok promptjait és chatjeit; más tagok csak azt, amit megosztottak velük.
 
 **Nyitott kérdések**
 
-- [ ] Hány családtag lesz, és vannak-e kiskorúak?
-- [ ] Otthoni gépen vagy felhőben fusson? Van-e már otthoni szerver, NAS?
-- [ ] Mekkora havi API-keret fér bele (pl. 20, 50 vagy 100 USD)?
+- [ ] Mely előfizetési csomagok vannak pontosan (Claude Pro vagy Max, ChatGPT Plus vagy Pro, Google AI Pro vagy Ultra)? Ettől függ, melyik szolgáltató legyen az elsődleges.
 - [ ] Az agenteknek mely fiókokhoz kell hozzáférni (Gmail, Messenger, WhatsApp, hirdetési oldalak)?
-- [ ] Kell-e, hogy a családtagok egymás privát chatjeit az admin se lássa (végpontok közti titkosítás), vagy elég a szokásos jogosultságkezelés?
+- [ ] Egy telepítés egy családot szolgál ki, vagy később több család is létrehozható ugyanazon a rendszeren (pl. rokonok saját adminnal)?
+- [ ] Van-e saját domain (pl. hazi-ai.hu), amin a rendszer elérhető lesz?
 
 ## Szerepkörök és jogosultságok
 
@@ -44,9 +44,11 @@ Minden objektum (projekt, chat, Artifact, agent, mini-app) alapból **privát**,
 
 | Szerepkör | Mit tehet | Korlátok |
 | --- | --- | --- |
-| Admin | Meghív, letilt, API-kulcsokat kezel, felhasználónként token-kvótát állít, a teljes csapat használatát látja, modelleket engedélyez, auditnaplót lát | Más privát tartalmát alapból nem látja (lásd nyitott kérdés) |
+| Admin | Meghív, letilt, API-kulcsokat kezel, felhasználónként token-kvótát állít, a teljes csapat használatát látja, modelleket engedélyez, auditnaplót lát | Minden promptot és chatet megnyithat (felügyelet, kiskorúak védelme); minden ilyen megtekintés auditnaplóba kerül, és a tagok a belépéskor tájékoztatást kapnak erről |
 | Felnőtt tag | Minden funkció: projekt, agent, mini-app, megosztás | Saját havi kvóta |
 | Gyerek tag | Chat, projekt, Artifact | Csak engedélyezett modellek, kisebb kvóta, agentet és külső fiókot nem köthet be, tartalomszűrő bekapcsolva |
+
+A család létrehozója automatikusan admin lesz; az admin szerep később átadható egy másik felnőtt tagnak.
 
 **Láthatósági szintek**
 
@@ -73,13 +75,13 @@ Minden modellhívás tokenre pontosan naplózva van; az admin felhasználónkén
 **Kvóta (admin állítja)**
 
 - Mértékegység: token havonta, felhasználónként; mellette USD-egyenérték is látszik, mert egy Opus-token kb. 40-szer drágább egy Haiku-tokennél. Javaslat: a kvóta „súlyozott tokenben” számoljon (Haiku-egyenérték), hogy a drága modell gyorsabban fogyassza.
-- Beállítható: havi kvóta, napi plafon (opcionális), engedélyezett modellek, agentek külön kvótája.
+- Beállítható: havi kvóta, napi plafon (opcionális), engedélyezett modellek, agentek külön kvótája, valamint a teljes család havi API-kerete USD-ben; ennek elérésekor minden tag csak az olcsó modellt kapja, amíg az admin nem emel rajta.
 - Elérésekor választható viselkedés: csak olcsó modell marad, vagy teljes tiltás a hónap végéig; a felhasználó kérhet pótkeretet, az admin egy kattintással jóváhagyja.
 - Szemantikus cache-ből adott válasz nem fogy a kvótából.
 
 **Mit lát a felhasználó** (Használatom oldal): elhasznált és maradék kvóta, napi bontás grafikonon, modellenként és projektenként, a legdrágább 10 beszélgetés, agentjei fogyasztása, előrejelzés a hónap végére.
 
-**Mit lát az admin** (Admin › Használat oldal): a teljes csapat összesítése és felhasználónkénti bontása, modell- és szolgáltatónkénti költség, agentek fogyasztása, havi trend, riasztások (kvóta 80% és 100%, szokatlan kiugrás), CSV-export. Az admin minden hívás metaadatát látja (ki, mikor, melyik modell, hány token, melyik projekt); a privát beszélgetések szövegét alapból nem (nyitott kérdés).
+**Mit lát az admin** (Admin › Használat oldal): a teljes csapat összesítése és felhasználónkénti bontása, modell- és szolgáltatónkénti költség, agentek fogyasztása, havi trend, riasztások (kvóta 80% és 100%, szokatlan kiugrás), CSV-export. Az admin minden hívás metaadatát látja (ki, mikor, melyik modell, hány token, melyik projekt); szükség esetén a beszélgetések szövegét is megnyithatja (naplózva); a többi tag csak a vele megosztott tartalmat látja.
 
 **Naplózott mezők hívásonként**: időpont, felhasználó, projekt, chat vagy agent, szolgáltató, modell, bemeneti / kimeneti / cache-elt tokenek, USD költség, a router döntésének oka, cache-találat igen/nem.
 
@@ -117,6 +119,8 @@ Az MVP a chatet, projekteket, belépést, multi-modellt, kvótákat és Artifact
 | 26 | Mini-app | Mini-app megosztása, indítópult a bal sávban, PWA-ként telepíthető | v3 |
 | 27 | Agent | Messenger, WhatsApp, hirdetési portálok figyelése (ahol van hivatalos API vagy export) | v3 |
 | 28 | Admin | Modellek engedélyezése szerepkörönként, auditnapló, mentés és visszaállítás | MVP |
+
+Nyelv: a felület magyar és angol, a tag a beállításokban választ (alapból a böngésző nyelve). A modellek bármilyen nyelven értenek és válaszolnak; a rendszerprompt a tag nyelvén kéri a választ, ha ő mást nem ír.
 
 A tudásbázis két különböző dolgot jelent, és érdemes külön kezelni: a **RAG** a saját dokumentumokból ad kontextust (csökkenti a hallucinációt, de tokent továbbra is használ), a **szemantikus cache** pedig az ismétlődő kérdésekre ad modellhívás nélküli választ. A cache csak „időtlen” kérdésekre működik biztonságosan (recept, definíció, útmutató), árfolyamra vagy hírekre nem.
 
@@ -200,11 +204,20 @@ Hat tipikus út mutatja, hogyan használja a család a rendszert az első belép
 
 ## Architektúra
 
-Egy kis, Dockerben futó alkalmazásszerver, egy PostgreSQL (pgvector-ral) és egy háttérfolyamat elég a családi mérethez; a Google Drive a fájlok és mentések helye, a modellek API-n érhetők el. Ez egyetlen otthoni mini PC-n vagy egy 4 GB RAM-os VPS-en elfut.
+Első körben egyetlen Google Cloud virtuális gép fut Docker Compose-zal (alkalmazásszerver, PostgreSQL pgvector-ral, Redis, háttérfolyamat), Cloudflare Tunnelen át bárhonnan elérhetően, nyitott port nélkül. Ugyanez a Compose-fájl később változtatás nélkül fut az otthoni Debian szerveren is; a Google Drive a fájlok, a NAS a mentések második helye.
 
 ![Architektúra](images/05-architektura.png)
 
 Minden kérés a Cloudflare-en át érkezik, az alkalmazásszerver ellenőrzi a jogot, a router választ modellt, a kvóta-modul minden hívást naplóz; a háttérfolyamatok ugyanazt az adatbázist és Drive-ot használják.
+
+### Futtatás GCP-n
+
+| Változat | Összetétel | Becsült havi díj | Mikor |
+| --- | --- | --- | --- |
+| A (javasolt indulás) | 1 db Compute Engine e2-medium VM (2 vCPU, 4 GB), Docker Compose, napi lemezpillanatkép | kb. 25–35 USD (becslés, a GCP árkalkulátorban ellenőrizendő) | 6 főre bőven elég, legegyszerűbb, otthonra hordozható |
+| B (menedzselt) | Cloud Run (felület és API) + Cloud Run Jobs és Cloud Scheduler (agentek) + Cloud SQL PostgreSQL pgvector-ral + Secret Manager | kb. 35–60 USD; csak a Cloud SQL db-g1-small 26 USD/hó europe-west1-ben ([forrás](https://www.bytebase.com/dbcost/cloudsql/instance/db-g1-small.md)) | Ha nem akarsz szervert karbantartani |
+
+Régió: europe-west1 (Belgium) vagy europe-west3 (Frankfurt), hogy az adatok az EU-ban maradjanak. Mentés: napi titkosított adatbázis-mentés a Google Drive-ra és az otthoni NAS-ra is.
 
 ### Javasolt technológia
 
@@ -217,7 +230,7 @@ Minden kérés a Cloudflare-en át érkezik, az alkalmazásszerver ellenőrzi a 
 | Sor, ütemező | Redis + BullMQ | pg-boss (csak Postgres) |
 | Fájltár | Google Drive API (`drive.file`) | S3-kompatibilis tároló (pl. Cloudflare R2) |
 | Elérés | Cloudflare Tunnel + Access | Tailscale (csak a család eszközeiről) |
-| Futtatás | Docker Compose egy gépen | Coolify, Fly.io |
+| Futtatás | Docker Compose egy GCP VM-en (később az otthoni Debianon) | Cloud Run + Cloud SQL |
 
 ### Fő adatmodell
 
@@ -302,7 +315,7 @@ Feltételezés: 6 felhasználó, fejenként napi 20 üzenet (havonta kb. 3600), 
 | Agentek (kb. 3600 futás, olcsó modellen) | 3–5 |
 | Beágyazás, cache | < 1 |
 | **Összesen API** | **kb. 20–25** |
-| Szerver (VPS vagy otthoni gép árama) | 5–15 |
+| GCP-futtatás (A változat, becslés) | 25–35 |
 
 A szemantikus cache és a prompt-cache (a Claude a gyorsítótárazott bemenetet 90–95%-kal olcsóbban számolja) tovább csökkenti ezt. A valódi szám az első hónap naplóiból derül ki.
 
@@ -328,7 +341,7 @@ Gyakorlati tudnivalók a Drive-hoz:
 
 ## Biztonság, ütemterv, következő lépések
 
-A rendszer kifelé csak egy bejelentkező oldalt mutat, minden más hitelesítés mögött van; ha otthon fut, nyitott port nélkül, alagúton (Cloudflare Tunnel vagy Tailscale) érhető el.
+A rendszer kifelé csak egy bejelentkező oldalt mutat, minden más hitelesítés mögött van; a GCP-gépen sincs nyitott port, a forgalom Cloudflare Tunnelen érkezik, így bárhonnan elérhető, de csak a bejelentkező oldalig.
 
 **Biztonsági intézkedések**
 
@@ -354,7 +367,8 @@ A rendszer kifelé csak egy bejelentkező oldalt mutat, minden más hitelesíté
 
 **Következő lépések**
 
-- [ ] Válaszok a nyitott kérdésekre (létszám, előfizetési csomagok, szerver helye, keret).
+- [x] Válaszok az alapkérdésekre (létszám, admin, hosztolás, nyelv, keret, admin-láthatóság).
+- [ ] Válasz a maradék nyitott kérdésekre (előfizetési csomagok, agent-fiókok, több család, domain).
 - [ ] Döntés: saját fejlesztés vagy egy nyílt forrású alap (pl. LibreChat, Open WebUI) testreszabása; az utóbbi az MVP-t hetekről napokra rövidítheti, de a megosztási modell és az agentek átírást igényelnek.
-- [ ] API-kulcsok létrehozása mindhárom szolgáltatónál, költségkorlát beállítása a szolgáltatói konzolon is.
-- [ ] Az MVP elindítása ebben a repóban, ha a specifikáció rendben van.
+- [ ] GCP-projekt, API-kulcsok létrehozása mindhárom szolgáltatónál, költségkorlát a szolgáltatói konzolokon is.
+- [ ] Az MVP elindítása ebben a repóban.
