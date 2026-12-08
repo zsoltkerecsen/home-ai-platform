@@ -227,6 +227,41 @@ Régió: europe-west1 (Belgium) vagy europe-west3 (Frankfurt), hogy az adatok az
 - Javasolt: saját domain vásárlása (évente néhány ezer forint, pl. Cloudflare-en), ezzel működik a Cloudflare Tunnel és Access, és később az otthoni szerverre költözés sem változtat a címen.
 - Ingyenes: a Cloud Run saját `….run.app` címe HTTPS-sel (B változat). Hátrány: otthonra költözéskor változik a cím, és vele a passkey-k.
 
+### Kiindulási alap: LibreChat fork
+
+Javaslat: a [LibreChat](https://github.com/LibreChat-AI/LibreChat) forkjából indulunk, és a saját részeket lehetőleg külön szolgáltatásként építjük mellé, hogy a fork közel maradjon az eredetihez és a frissítéseket át tudjuk venni.
+
+| Szempont | LibreChat | Open WebUI |
+| --- | --- | --- |
+| Licenc | MIT, szabadon átalakítható és átnevezhető | Saját licenc (BSD-3 + márkajelölési záradék), a logó és név cseréje engedélyhez kötött |
+| Nyelv | TypeScript / Node + React (egyezik a tervünkkel) | Python + Svelte |
+| Szolgáltatók | Claude, Gemini, OpenAI natívan, egy chatben váltható | Többségében OpenAI-kompatibilis kapcsolaton át |
+| Belépés | Passkey, kötelezővé tehető TOTP, OAuth, regisztráció tiltható | TOTP alapból kikapcsolva, OAuth, LDAP |
+| Kvóta | Felhasználónkénti token-egyenleg beépítve | Csak használati statisztika |
+| Agentek | Agent-szerkesztő, MCP, megosztás felhasználókkal és csoportokkal; ütemezett agentek a 2026-os tervben | Eszközök és függvények Pythonban, MCP csak adminnak |
+| Tudásbázis | Külön RAG-szolgáltatás pgvectorral | Erősebb: beépített hibrid keresés, újrarangsorolás |
+| Admin | Böngészős admin felület, szerepkörök, csoportok, auditnapló | Szerepkörök, csoportok, engedélyek |
+
+Források: [LibreChat GitHub](https://github.com/LibreChat-AI/LibreChat), [LibreChat 2026 roadmap](https://www.librechat.ai/blog/2026-02-18_2026_roadmap), [összehasonlítás](https://wz-it.com/en/blog/open-webui-vs-librechat-comparison/) (egy mindkettőt hosztoló cég blogja).
+
+**Mit ad készen a LibreChat**: chat több modellel, passkey és 2FA, token-egyenleg, agentek MCP-vel, Artifactok, fájlkezelés, RAG, admin felület.
+
+**Mit építünk hozzá, és hova**:
+
+| Rész | Hol | Miért ott |
+| --- | --- | --- |
+| Modell-router (Auto), szemantikus cache, családi keret, részletes használati napló | Külön „Házi gateway” szolgáltatás, amelyet a LibreChat egy egyedi, OpenAI-kompatibilis modellként („Auto”) hív | A fork kódjához nem kell nyúlni, bármikor lecserélhető |
+| Közös projektek: megosztás teljes előzménnyel, folytatás, publikus családi tér | A forkban | Ez a LibreChat adatmodelljét érinti; itt lesz a legtöbb saját kód |
+| Meghívós regisztráció, gyerek szerepkör, admin-betekintés naplózva | A forkban, a meglévő szerepkör-rendszerre építve | Kis módosítás |
+| Google Drive tárolás | Új fájltárolási stratégia a forkban | A LibreChat tároló-csatlakozói cserélhetők |
+| Ütemezett agentek | Az upstream 2026-os megoldását várjuk meg; addig a gateway mellett egy kis ütemező | Ne írjuk meg kétszer |
+| Mini-appok | Később, az Artifactok bővítéseként | v3 |
+| Magyar felület | A LibreChat fordítási fájljai (a magyar fordítás teljessége ellenőrizendő) | Upstreamnek is visszaadható |
+
+Következmény az architektúrára: a LibreChat MongoDB-t használ a chatekhez, a vektorokhoz pedig PostgreSQL + pgvector RAG-szolgáltatást, így a fenti „egy Postgres” helyett két adatbázis fut ugyanazon a VM-en; családi méretben ez a 4 GB-os gépen elfér. A gateway a saját adatait (napló, cache, keretek) a Postgresben tartja.
+
+Hosszú távra: a fork élő marad, havonta átvesszük az upstream frissítéseit; a saját módosítások külön mappákban és változók mögött vannak. Ha egyszer a közös projektek és a mini-appok annyira eltávolodnak, hogy az átvétel több munka, mint haszon, a gateway és az adatok változatlanul vihetők egy saját felületre.
+
 ### Javasolt technológia
 
 | Réteg | Javaslat | Alternatíva |
@@ -391,6 +426,6 @@ A rendszer kifelé csak egy bejelentkező oldalt mutat, minden más hitelesíté
 
 - [x] Válaszok az alapkérdésekre (létszám, admin, hosztolás, nyelv, keret, admin-láthatóság).
 - [ ] Válasz a maradék nyitott kérdésekre (előfizetési csomagok, agent-fiókok, több család, domain).
-- [ ] Döntés: saját fejlesztés vagy egy nyílt forrású alap (pl. LibreChat, Open WebUI) testreszabása; az utóbbi az MVP-t hetekről napokra rövidítheti, de a megosztási modell és az agentek átírást igényelnek.
+- [ ] Döntés az alapról: javaslat a LibreChat fork + külön Házi gateway (lásd Architektúra › Kiindulási alap).
 - [ ] GCP-projekt, API-kulcsok létrehozása mindhárom szolgáltatónál, költségkorlát a szolgáltatói konzolokon is.
 - [ ] Az MVP elindítása ebben a repóban.
