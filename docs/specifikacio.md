@@ -31,10 +31,11 @@ A javaslat egy saját üzemeltetésű, csak meghívott családtagok által elér
 - D8. Egy rendszer egy családot szolgál ki (nincs több-családos működés).
 - D9. A meglévő Claude, ChatGPT és Gemini előfizetéseket bejelentkezéssel szeretnéd bekötni; hogy ez szolgáltatónként mennyire lehetséges, az előfizetések fejezetben van.
 - D10. Nincs saját domain; a választást a GCP-futtatás rész tárgyalja.
+- D11. Előfizetések: Claude Max és Google AI Pro (a ChatGPT-csomagot Plusnak feltételezzük). Ezért a Claude az elsődleges szolgáltató a havi 100 USD API-jóváírás miatt, a Gemini a beágyazást és a tartalékot adja a 10 USD jóváírásból, az OpenAI opcionális.
 
 **Nyitott kérdések**
 
-- [ ] Pontosan melyik szint: Claude Pro, Max vagy Ultra; ChatGPT Plus vagy Pro; Google AI Pro vagy Ultra? Ettől függ, mennyi API-jóváírást kapsz, és melyik szolgáltató legyen az elsődleges.
+- [ ] A ChatGPT-csomag Plus vagy Pro? Pro esetén havi 100+ USD OpenAI API-jóváírás is jár.
 - [ ] Az agenteknek mely fiókokhoz kell hozzáférni (Gmail, Messenger, WhatsApp, hirdetési oldalak)?
 - [ ] Domain: vásároljunk egyet (javasolt), vagy maradjon az ingyenes Google-cím?
 
@@ -337,6 +338,8 @@ Feltételezés: 6 felhasználó, fejenként napi 20 üzenet (havonta kb. 3600), 
 | GCP-futtatás (A változat, becslés) | 25–35 |
 
 A szemantikus cache és a prompt-cache (a Claude a gyorsítótárazott bemenetet 90–95%-kal olcsóbban számolja) tovább csökkenti ezt. A valódi szám az első hónap naplóiból derül ki.
+
+**A te csomagjaiddal** (Claude Max + Google AI Pro): a Claude Max havi 100 USD API-jóváírása a becsült 20–25 USD API-költség többszörösét fedezi, a Google AI Pro 10 USD jóváírása a beágyazást és a Gemini-tartalékot. A modellhívások tehát várhatóan nem járnak külön költséggel; ami biztosan fizetendő, az a GCP-futtatás (kb. 25–35 USD/hó) és a domain. A jóváírások nem gördülnek át (a Claude-é havonta lejár), ezért a router a Claude-ot részesíti előnyben, és a családi keret alapértéke 100 USD lehet.
 
 ### Google Drive szerepe
 
