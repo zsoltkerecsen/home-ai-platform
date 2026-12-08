@@ -6,7 +6,7 @@
 
 ## Összefoglaló
 
-A javaslat egy saját üzemeltetésű, csak meghívott családtagok által elérhető webes AI felület (munkanév: **Házi AI**), amely több modellszolgáltatót (Claude, Gemini, OpenAI) egy közös chat-, projekt-, tudásbázis-, agent- és Artifact-rendszer mögé rejt. A legfontosabb építészeti döntés: a modelleket **API-kulccsal** kell bekötni, nem a meglévő fogyasztói előfizetésekkel, mert a Claude Pro/Max, ChatGPT Plus és Gemini előfizetések nem adnak programozható hozzáférést saját alkalmazáshoz (részletek a költség fejezetben).
+A javaslat egy saját üzemeltetésű, csak meghívott családtagok által elérhető webes AI felület (munkanév: **Házi AI**), amely több modellszolgáltatót (Claude, Gemini, OpenAI) egy közös chat-, projekt-, tudásbázis-, agent- és Artifact-rendszer mögé rejt. A legfontosabb építészeti döntés: a modelleket **API-kulccsal** kell bekötni, nem a meglévő fogyasztói előfizetésekkel, mert előfizetéses bejelentkezést saját alkalmazásban jelenleg csak az OpenAI enged (jóváhagyással), az Anthropic kifejezetten tiltja, a Google pedig nem kínál; az előfizetések egy része viszont API-jóváírást ad (részletek a költség fejezetben).
 
 **Célok**
 
@@ -28,13 +28,15 @@ A javaslat egy saját üzemeltetésű, csak meghívott családtagok által elér
 - D5. A felület magyar és angol (tagonként választható), a modellek bármilyen nyelven válaszolnak.
 - D6. A havi API-keret állítható: a család egészére és tagonként is.
 - D7. Az admin láthatja a tagok promptjait és chatjeit; más tagok csak azt, amit megosztottak velük.
+- D8. Egy rendszer egy családot szolgál ki (nincs több-családos működés).
+- D9. A meglévő Claude, ChatGPT és Gemini előfizetéseket bejelentkezéssel szeretnéd bekötni; hogy ez szolgáltatónként mennyire lehetséges, az előfizetések fejezetben van.
+- D10. Nincs saját domain; a választást a GCP-futtatás rész tárgyalja.
 
 **Nyitott kérdések**
 
-- [ ] Mely előfizetési csomagok vannak pontosan (Claude Pro vagy Max, ChatGPT Plus vagy Pro, Google AI Pro vagy Ultra)? Ettől függ, melyik szolgáltató legyen az elsődleges.
+- [ ] Pontosan melyik szint: Claude Pro, Max vagy Ultra; ChatGPT Plus vagy Pro; Google AI Pro vagy Ultra? Ettől függ, mennyi API-jóváírást kapsz, és melyik szolgáltató legyen az elsődleges.
 - [ ] Az agenteknek mely fiókokhoz kell hozzáférni (Gmail, Messenger, WhatsApp, hirdetési oldalak)?
-- [ ] Egy telepítés egy családot szolgál ki, vagy később több család is létrehozható ugyanazon a rendszeren (pl. rokonok saját adminnal)?
-- [ ] Van-e saját domain (pl. hazi-ai.hu), amin a rendszer elérhető lesz?
+- [ ] Domain: vásároljunk egyet (javasolt), vagy maradjon az ingyenes Google-cím?
 
 ## Szerepkörök és jogosultságok
 
@@ -219,6 +221,11 @@ Minden kérés a Cloudflare-en át érkezik, az alkalmazásszerver ellenőrzi a 
 
 Régió: europe-west1 (Belgium) vagy europe-west3 (Frankfurt), hogy az adatok az EU-ban maradjanak. Mentés: napi titkosított adatbázis-mentés a Google Drive-ra és az otthoni NAS-ra is.
 
+**Domain**: a passkey a domainhez kötődik, ezért egy domaint az elején érdemes véglegesen kiválasztani; későbbi csere esetén minden tagnak újra kell regisztrálnia a passkey-ét. Két lehetőség:
+
+- Javasolt: saját domain vásárlása (évente néhány ezer forint, pl. Cloudflare-en), ezzel működik a Cloudflare Tunnel és Access, és később az otthoni szerverre költözés sem változtat a címen.
+- Ingyenes: a Cloud Run saját `….run.app` címe HTTPS-sel (B változat). Hátrány: otthonra költözéskor változik a cím, és vele a passkey-k.
+
 ### Javasolt technológia
 
 | Réteg | Javaslat | Alternatíva |
@@ -274,7 +281,19 @@ Régió: europe-west1 (Belgium) vagy europe-west3 (Frankfurt), hogy az adatok az
 
 ## Előfizetések, Google Drive és költség
 
-A havi API-költség egy 6 fős családnál automatikus modellválasztással nagyjából **20–30 USD**, és ezt a meglévő előfizetések egy része API-jóváírásként akár teljesen fedezheti. A fogyasztói előfizetés maga (a claude.ai, chatgpt.com, gemini.google.com felület használata) nem köthető be saját alkalmazásba; csak az API-kulcs működik.
+A havi API-költség egy 6 fős családnál automatikus modellválasztással nagyjából **20–30 USD**, és ezt a meglévő előfizetések egy része API-jóváírásként akár teljesen fedezheti. Bejelentkezéssel csak a ChatGPT-előfizetés köthető be (OpenAI-jóváhagyás után), a Claude és a Gemini API-kulccsal, amely mögé az előfizetés havi jóváírása kerül.
+
+### Előfizetés bekötése bejelentkezéssel
+
+Az Admin › Szolgáltatók oldalon minden szolgáltatóhoz egy „Bekötés” gomb van; amit a szolgáltató enged, az bejelentkezéssel megy, a többi egy, az előfizetésedhez kapcsolt API-kulccsal.
+
+| Szolgáltató | Bejelentkezés az előfizetéssel | Mit javaslok |
+| --- | --- | --- |
+| OpenAI (ChatGPT Plus / Pro) | **Lehetséges.** „Sign in with ChatGPT” (OAuth, PKCE), a használat a csomag Codex-keretéből fogy. Saját gépen futó nyílt forrású alkalmazásnak nem kell jóváhagyás; webes, hosztolt alkalmazásnak az OpenAI űrlapján kell jelentkezni, jelenleg korlátozott próba ([forrás](https://flaviocopes.com/sign-in-with-chatgpt/), [forrás](https://www.eesel.ai/blog/sign-in-with-chatgpt)). Korlát: nincs fájlkeresés és képgenerálás, saját eszközök működnek. | Jelentkezzünk; amíg nincs jóváhagyás, API-kulcs. Pro csomagnál az API-jóváírás is elérhető. |
+| Anthropic (Claude Pro / Max / Ultra) | **Nem megengedett.** A Free, Pro és Max fiókok OAuth-tokenje csak a Claude Code-ban és a claude.ai-on használható, más termékben a fogyasztói feltételek megsértése ([forrás](https://assets.theregister.com/2026/02/20/anthropic_clarifies_ban_third_party_claude_access/)). | API-kulcs abból a Console-szervezetből, amelyhez a Max / Ultra csomag havi 100 / 200 USD jóváírását kapcsolod. Pro mellett nincs jóváírás. |
+| Google (Google AI Pro / Ultra) | **Nincs hivatalos mód.** A Google 2026. június 18-ától a Gemini CLI-ban is megszüntette az előfizetéses bejelentkezést; az előfizetési előnyök fejlesztői használatra csak az AI Studio felületén belül érvényesek ([forrás](https://enjoy.dev/blog/google-ai-subscription-other-apps/), másodlagos forrás). | Gemini API-kulcs az AI Studióból, a csomag havi 10 / 40 / 100 USD Cloud-jóváírásával. |
+
+Nem hivatalos kerülőutak léteznek (pl. a Claude Code tokenjének átvétele), de ezek a feltételekbe ütköznek, a fiók letiltását kockáztatják és bármikor leállhatnak, ezért nem javaslom őket. A rendszer úgy épül, hogy ha egy szolgáltató később megnyitja a bejelentkezést, az csak egy új „bekötési mód” legyen, a router és a kvóták változatlanok maradjanak.
 
 ### Mit ad az előfizetés az API-hoz
 
