@@ -29,7 +29,7 @@ export function buildServer(deps: Deps): FastifyInstance {
       return {
         object: "list",
         data: [
-          { id: AUTO_MODEL, object: "model", created, owned_by: "hazi-gateway" },
+          { id: AUTO_MODEL, object: "model", created, owned_by: "home-ai-gateway" },
           ...deps.config.models.models.map((m) => ({ id: m.id, object: "model", created, owned_by: m.provider })),
         ],
       };

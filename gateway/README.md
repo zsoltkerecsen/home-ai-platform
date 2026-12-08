@@ -1,4 +1,4 @@
-# Házi gateway
+# Home AI gateway
 
 OpenAI-kompatibilis szolgáltatás a LibreChat és a modellszolgáltatók között.
 

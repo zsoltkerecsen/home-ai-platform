@@ -6,8 +6,8 @@ Cél: egy GCP-re telepíthető rendszer, amelyben a család meghívóval belép,
 
 **Benne van**
 
-- LibreChat v0.8.9 (2026. november 17-i kiadás) rögzített verzióval, saját konfigurációval: regisztráció csak meghívóval, kötelező második faktor jelszavas belépésnél, passkey, belépéskori tájékoztató az admin-betekintésről és a naplózásról, egyetlen „Házi AI” végpont „Auto” alapmodellel.
-- Házi gateway (TypeScript, `gateway/`), OpenAI-kompatibilis végponttal:
+- LibreChat v0.8.9 (2026. november 17-i kiadás) rögzített verzióval, saját konfigurációval: regisztráció csak meghívóval, kötelező második faktor jelszavas belépésnél, passkey, belépéskori tájékoztató az admin-betekintésről és a naplózásról, egyetlen „Home AI” végpont „Auto” alapmodellel.
+- Home AI gateway (TypeScript, `gateway/`), OpenAI-kompatibilis végponttal:
   - Auto modellválasztás: a Claude Haiku 5.5 (kb. 0,0001 USD/hívás) besorolja a kérést egyszerű / általános / nehéz szintre; ha nem elérhető, egy offline heurisztika dönt.
   - Szintenként rendezett modell-lista a `gateway/config/models.yaml`-ban: Claude elöl (Max-jóváírás), Gemini tartalékként. Hiba vagy limit esetén a következő modell válaszol.
   - Claude: a hivatalos Anthropic SDK-val, adaptív gondolkodással (szintenként low / medium / high erővel), automatikus prompt-cache-sel, a Sonnet és az Opus esetén a szolgáltató oldali tartalékkal elutasítás esetére. Gemini és OpenAI: OpenAI-kompatibilis hívással.

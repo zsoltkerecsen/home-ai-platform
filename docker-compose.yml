@@ -1,9 +1,9 @@
-# Házi AI – a teljes rendszer egy gépen (GCP VM, később az otthoni Debian szerver).
+# Home AI – a teljes rendszer egy gépen (GCP VM, később az otthoni Debian szerver).
 # Indítás:   docker compose up -d --build
 # Tunnellel: docker compose --profile tunnel up -d --build
 # Kívülről csak a Cloudflare Tunnel ér el bármit; a portok csak a gép saját címén figyelnek.
 
-name: hazi-ai
+name: home-ai
 
 services:
   librechat:
@@ -58,14 +58,14 @@ services:
     image: docker.io/pgvector/pgvector:0.8.0-pg17-trixie
     restart: unless-stopped
     environment:
-      POSTGRES_USER: hazi
+      POSTGRES_USER: homeai
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?POSTGRES_PASSWORD hiányzik a .env-ből}
       POSTGRES_DB: gateway
     volumes:
       - pg-data:/var/lib/postgresql/data
       - ./deploy/postgres/01-init.sql:/docker-entrypoint-initdb.d/01-init.sql:ro
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U hazi -d gateway"]
+      test: ["CMD-SHELL", "pg_isready -U homeai -d gateway"]
       interval: 10s
       timeout: 5s
       retries: 10
@@ -73,13 +73,13 @@ services:
 
   gateway:
     build: ./gateway
-    image: hazi-ai/gateway:local
+    image: home-ai/gateway:local
     restart: unless-stopped
     depends_on:
       postgres:
         condition: service_healthy
     environment:
-      DATABASE_URL: postgres://hazi:${POSTGRES_PASSWORD}@postgres:5432/gateway
+      DATABASE_URL: postgres://homeai:${POSTGRES_PASSWORD}@postgres:5432/gateway
       GATEWAY_API_KEY: ${GATEWAY_API_KEY:?GATEWAY_API_KEY hiányzik a .env-ből}
       GATEWAY_ADMIN_TOKEN: ${GATEWAY_ADMIN_TOKEN:?GATEWAY_ADMIN_TOKEN hiányzik a .env-ből}
       ANTHROPIC_API_KEY: ${GATEWAY_ANTHROPIC_API_KEY:-}

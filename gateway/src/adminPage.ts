@@ -4,7 +4,7 @@ export const ADMIN_HTML = `<!DOCTYPE html>
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Házi AI – Usage</title>
+<title>Home AI – Usage</title>
 <style>
   :root { color-scheme: light dark; --b: #8884; }
   body { font: 15px/1.45 system-ui, sans-serif; max-width: 1100px; margin: 24px auto; padding: 0 16px; }
@@ -25,7 +25,7 @@ export const ADMIN_HTML = `<!DOCTYPE html>
 </style>
 </head>
 <body>
-<h1>Házi AI – Usage and budgets</h1>
+<h1>Home AI – Usage and budgets</h1>
 <div id="login" class="row">
   <input id="token" type="password" placeholder="Admin token" size="40">
   <button id="go">Sign in</button>

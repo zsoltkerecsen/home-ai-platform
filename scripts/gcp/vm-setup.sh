@@ -3,7 +3,7 @@
 # Debian 13-ra (és az otthoni Debian szerverre is) jó.
 set -euo pipefail
 REPO="${REPO:-https://github.com/zsoltkerecsen/home-ai-platform.git}"
-DIR="${DIR:-/opt/hazi-ai}"
+DIR="${DIR:-/opt/home-ai}"
 
 sudo apt-get update
 sudo apt-get install -y ca-certificates curl git openssl

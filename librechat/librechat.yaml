@@ -1,4 +1,4 @@
-# Házi AI – LibreChat konfiguráció (LibreChat v0.8.9, config version 1.3.19)
+# Home AI – LibreChat konfiguráció (LibreChat v0.8.9, config version 1.3.19)
 # Referencia: https://www.librechat.ai/docs/configuration/librechat_yaml
 version: 1.3.19
 cache: true
@@ -10,9 +10,9 @@ interface:
   termsOfService:
     modalAcceptance: true
     # Belépéskor elfogadandó tájékoztató (spec D7). A felület nyelve angol (Zsolt döntése, 2026-12-08).
-    modalTitle: 'Házi AI – before you start'
+    modalTitle: 'Home AI – before you start'
     modalContent: |
-      Házi AI is our family's own private AI workspace.
+      Home AI is our family's own private AI workspace.
 
       - To keep everyone safe, especially younger family members, the family admin can open conversations. Every such view is logged.
       - Every model call is logged: who, when, which model, how many tokens and what it cost.
@@ -22,7 +22,7 @@ interface:
 registration:
   socialLogins: []
 
-# A keretet a Házi gateway kezeli (családi és tagonkénti USD-keret), ezért a LibreChat saját
+# A keretet a Home AI gateway kezeli (családi és tagonkénti USD-keret), ezért a LibreChat saját
 # egyenlege ki van kapcsolva; a tranzakciók naplózása marad a LibreChat saját statisztikájához.
 balance:
   enabled: false
@@ -31,7 +31,7 @@ transactions:
 
 endpoints:
   custom:
-    - name: 'Házi AI'
+    - name: 'Home AI'
       apiKey: '${GATEWAY_API_KEY}'
       baseURL: 'http://gateway:8080/v1'
       headers:
@@ -50,7 +50,7 @@ endpoints:
         fetch: true
       titleConvo: true
       titleModel: 'claude-haiku-5-5'
-      modelDisplayLabel: 'Házi AI'
+      modelDisplayLabel: 'Home AI'
       # A gateway maga választja a gondolkodási erőt és a max. tokent.
       dropParams: ['temperature', 'top_p', 'frequency_penalty', 'presence_penalty', 'user']
 
@@ -63,5 +63,5 @@ modelSpecs:
       description: 'A rendszer a feladathoz illő, legolcsóbb modellt választja.'
       default: true
       preset:
-        endpoint: 'Házi AI'
+        endpoint: 'Home AI'
         model: 'auto'

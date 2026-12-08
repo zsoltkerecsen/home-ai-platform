@@ -3,7 +3,7 @@
 A rendszer egyetlen gépen fut Docker Compose-zal: első körben egy GCP virtuális gépen, később változtatás nélkül az otthoni Debian szerveren. Kívülről csak a Cloudflare Tunnelen át érhető el, nyitott port nélkül.
 
 ```
-böngésző ──HTTPS──▶ Cloudflare ──tunnel──▶ cloudflared ──▶ LibreChat :3080 ──▶ Házi gateway :8080 ──▶ Claude / Gemini / OpenAI
+böngésző ──HTTPS──▶ Cloudflare ──tunnel──▶ cloudflared ──▶ LibreChat :3080 ──▶ Home AI gateway :8080 ──▶ Claude / Gemini / OpenAI
                                                               │                    │
                                                            MongoDB             PostgreSQL (napló, keretek; pgvector)
                                                            Meilisearch
@@ -35,7 +35,7 @@ Költséggel jár, ezért csak döntés után:
 
 ```bash
 PROJECT=<gcp-projekt-azonosító> ./scripts/gcp/create-vm.sh
-gcloud compute ssh hazi-ai --zone europe-west3-b --tunnel-through-iap
+gcloud compute ssh home-ai --zone europe-west3-b --tunnel-through-iap
 # a gépen:
 curl -fsSL https://raw.githubusercontent.com/zsoltkerecsen/home-ai-platform/main/scripts/gcp/vm-setup.sh | bash
 ```
@@ -82,7 +82,7 @@ E-mail szolgáltatás nélkül az `invite.sh` kiírja a linket, ezt kell elküld
 Az admin oldal csak a gépről érhető el, kívülről nem:
 
 ```bash
-gcloud compute ssh hazi-ai --zone europe-west3-b --tunnel-through-iap -- -L 8080:127.0.0.1:8080
+gcloud compute ssh home-ai --zone europe-west3-b --tunnel-through-iap -- -L 8080:127.0.0.1:8080
 # böngészőben: http://localhost:8080/admin  (belépés: GATEWAY_ADMIN_TOKEN)
 ```
 
@@ -96,7 +96,7 @@ A modellek, árak és a router sorrendje a `gateway/config/models.yaml` fájlban
 ./scripts/backup.sh     # MongoDB, PostgreSQL és a feltöltött fájlok a ./backups mappába, 14 nap megőrzéssel
 ```
 
-Javasolt napi cron a gépen: `15 3 * * * /opt/hazi-ai/scripts/backup.sh >> /var/log/hazi-backup.log 2>&1`. A mentések Google Drive-ra és az otthoni NAS-ra másolása a 2. mérföldkő része.
+Javasolt napi cron a gépen: `15 3 * * * /opt/home-ai/scripts/backup.sh >> /var/log/home-ai-backup.log 2>&1`. A mentések Google Drive-ra és az otthoni NAS-ra másolása a 2. mérföldkő része.
 
 ## 8. Frissítés
 

@@ -1,7 +1,7 @@
 {
-  "name": "hazi-gateway",
+  "name": "home-ai-gateway",
   "version": "0.1.0",
-  "description": "Házi AI gateway: modell-router, keretek, használati napló",
+  "description": "Home AI gateway: modell-router, keretek, használati napló",
   "directories": {
     "test": "test"
   },
