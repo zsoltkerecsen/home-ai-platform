@@ -54,15 +54,15 @@ const HARD_HINTS =
 /** Cheap, offline first guess. Used alone when no classifier model is reachable. */
 export function heuristicTier(f: RequestFeatures): Classification {
   if (HARD_HINTS.test(f.lastUserText) || f.lastUserText.length > 6000) {
-    return { tier: "hard", reason: "heurisztika: nehéz feladatra utaló kérés" };
+    return { tier: "hard", reason: "heuristic: looks like a hard task" };
   }
   if (f.hasImage || f.hasCode || f.hasTools || f.totalChars > 20000) {
-    return { tier: "general", reason: "heurisztika: kép, kód, eszköz vagy hosszú előzmény" };
+    return { tier: "general", reason: "heuristic: image, code, tools or long history" };
   }
   if (f.lastUserText.length <= 280) {
-    return { tier: "simple", reason: "heurisztika: rövid, egyszerű kérdés" };
+    return { tier: "simple", reason: "heuristic: short, simple question" };
   }
-  return { tier: "general", reason: "heurisztika: általános kérés" };
+  return { tier: "general", reason: "heuristic: general request" };
 }
 
 const CLASSIFIER_SYSTEM = `You route chat requests to a model tier. Answer with JSON only.
@@ -111,7 +111,7 @@ export function claudeClassifier(apiKey: string, model: ModelDef): Classifier {
       if (!tier) return { ...guess, classifierUsage: { model, usage } };
       // An attached image or code never goes to the smallest tier.
       const floored = tier === "simple" && (f.hasImage || f.hasCode) ? "general" : tier;
-      return { tier: floored, reason: `besoroló: ${parsed.reason ?? ""}`.trim(), classifierUsage: { model, usage } };
+      return { tier: floored, reason: `classifier: ${parsed.reason ?? ""}`.trim(), classifierUsage: { model, usage } };
     } catch {
       return guess;
     }

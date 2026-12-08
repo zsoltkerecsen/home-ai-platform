@@ -21,7 +21,7 @@ Cél: egy GCP-re telepíthető rendszer, amelyben a család meghívóval belép,
 
 **Ismert korlátok**
 
-- A LibreChat magyar fordítása kb. 19%-os (4070 szövegből 763), a felület nagy része angol marad, amíg nem pótoljuk.
+- A felület nyelve angol (Zsolt döntése, 2026-12-08). A LibreChat viszont a böngésző nyelvét követi, és magyar böngészőben a hiányos (kb. 19%-os) magyar fordítás jelenik meg, vegyesen az angollal. Amíg a fork ezt át nem állítja, a beállításokban egyszer angolra kell váltani (Settings → General → Language → English).
 - A tag a saját fogyasztását még nem látja a felületen (csak az admin oldal van kész); a válasz alatt a modell neve látszik, a költség még nem.
 - A beszélgetés-címek generálása is a tag keretéből fogy, és tiltásnál a cím is a figyelmeztetés szövege lesz.
 - Az admin beszélgetés-megtekintésének naplózása még nincs kész (a tájékoztató már ezt ígéri, ezért ez a 2. kör első feladata).
@@ -34,7 +34,7 @@ Itt kezdődik a fork-kód: a LibreChat forrása `librechat/` alá kerül, a saj�
 1. Admin-betekintés minden chatbe, auditnaplóval (spec D7).
 2. Gyerek szerepkör: engedélyezett modellek, tartalomszűrő, kisebb keret, agent és külső fiók nélkül.
 3. „Használatom” oldal a felületen, a válasz alatt modell és költség, figyelmeztetés 80%-nál, pótkeret-kérés.
-4. Magyar fordítás pótlása (upstreamnek is visszaadható).
+4. A felület alapnyelve mindig angol legyen, a böngésző nyelvétől függetlenül.
 5. Szemantikus cache a gatewayben (pgvector), „Mentett válasz · 0 token” jelöléssel.
 6. Mentések Google Drive-ra és a NAS-ra.
 

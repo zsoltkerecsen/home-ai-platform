@@ -1,10 +1,10 @@
 /** Single-page admin view of usage and budgets. Talks to /admin/api with the admin token. */
 export const ADMIN_HTML = `<!DOCTYPE html>
-<html lang="hu">
+<html lang="en">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Házi AI – Használat</title>
+<title>Házi AI – Usage</title>
 <style>
   :root { color-scheme: light dark; --b: #8884; }
   body { font: 15px/1.45 system-ui, sans-serif; max-width: 1100px; margin: 24px auto; padding: 0 16px; }
@@ -25,43 +25,43 @@ export const ADMIN_HTML = `<!DOCTYPE html>
 </style>
 </head>
 <body>
-<h1>Házi AI – Használat és keretek</h1>
+<h1>Házi AI – Usage and budgets</h1>
 <div id="login" class="row">
   <input id="token" type="password" placeholder="Admin token" size="40">
-  <button id="go">Belépés</button>
+  <button id="go">Sign in</button>
 </div>
 <div id="app" class="hidden">
   <div class="row">
-    <label>Hónap: <input id="month" type="month"></label>
-    <button id="csv">CSV letöltése</button>
-    <button id="logout">Kilépés</button>
+    <label>Month: <input id="month" type="month"></label>
+    <button id="csv">Download CSV</button>
+    <button id="logout">Sign out</button>
   </div>
   <div class="row" style="margin-top:16px">
-    <div class="kpi">Család költése<b id="famCost">–</b></div>
-    <div class="kpi">Családi havi keret (USD)<br>
-      <input id="famLimit" class="usd" type="number" min="0" step="1"> <button id="famSave">Mentés</button></div>
-    <div class="kpi">Alapértelmezett tagkeret<b id="defLimit">–</b></div>
+    <div class="kpi">Family spend<b id="famCost">–</b></div>
+    <div class="kpi">Family monthly budget (USD)<br>
+      <input id="famLimit" class="usd" type="number" min="0" step="1"> <button id="famSave">Save</button></div>
+    <div class="kpi">Default member budget<b id="defLimit">–</b></div>
   </div>
-  <h2>Tagok</h2>
-  <table><thead><tr><th>Tag</th><th class="n">Hívás</th><th class="n">Bemenet</th><th class="n">Kimenet</th>
-    <th class="n">Költés (USD)</th><th>Keret (USD)</th><th>Keret felett</th><th>Engedélyezett modellek</th><th></th></tr></thead>
+  <h2>Members</h2>
+  <table><thead><tr><th>Member</th><th class="n">Calls</th><th class="n">Input</th><th class="n">Output</th>
+    <th class="n">Spend (USD)</th><th>Budget (USD)</th><th>Over budget</th><th>Allowed models</th><th></th></tr></thead>
     <tbody id="users"></tbody></table>
-  <h2>Modellek</h2>
-  <table><thead><tr><th>Modell</th><th>Szolgáltató</th><th class="n">Hívás</th><th class="n">Bemenet</th>
-    <th class="n">Kimenet</th><th class="n">USD</th></tr></thead><tbody id="models"></tbody></table>
-  <h2>Napi bontás</h2>
-  <table><thead><tr><th>Nap</th><th class="n">Hívás</th><th class="n">USD</th></tr></thead><tbody id="days"></tbody></table>
+  <h2>Models</h2>
+  <table><thead><tr><th>Model</th><th>Provider</th><th class="n">Calls</th><th class="n">Input</th>
+    <th class="n">Output</th><th class="n">USD</th></tr></thead><tbody id="models"></tbody></table>
+  <h2>Daily</h2>
+  <table><thead><tr><th>Day</th><th class="n">Calls</th><th class="n">USD</th></tr></thead><tbody id="days"></tbody></table>
 </div>
 <p id="msg"></p>
 <script>
 const $ = (id) => document.getElementById(id);
-const fmt = new Intl.NumberFormat("hu-HU");
+const fmt = new Intl.NumberFormat("en-US");
 const usd = (v) => (v ?? 0).toFixed(4);
 let token = sessionStorage.getItem("adminToken") || "";
 
 async function api(path, opts = {}) {
   const res = await fetch(path, { ...opts, headers: { authorization: "Bearer " + token, "content-type": "application/json", ...(opts.headers || {}) } });
-  if (res.status === 401) { logout(); throw new Error("Hibás token"); }
+  if (res.status === 401) { logout(); throw new Error("Invalid token"); }
   if (!res.ok) throw new Error(await res.text());
   return res;
 }
@@ -74,7 +74,7 @@ async function load() {
   $("month").value = s.month;
   $("famCost").textContent = usd(s.family.costUsd) + " USD";
   $("famLimit").value = s.family.limitUsd ?? "";
-  $("defLimit").textContent = s.defaults.userMonthlyUsd == null ? "nincs" : s.defaults.userMonthlyUsd + " USD (" + s.defaults.overBudgetMode + ")";
+  $("defLimit").textContent = s.defaults.userMonthlyUsd == null ? "none" : s.defaults.userMonthlyUsd + " USD (" + s.defaults.overBudgetMode + ")";
   const users = $("users"); users.replaceChildren();
   for (const u of s.users) {
     const tr = document.createElement("tr");
@@ -89,14 +89,14 @@ async function load() {
       bar.appendChild(i); c.appendChild(bar);
     }
     const lim = document.createElement("input"); lim.type = "number"; lim.min = "0"; lim.step = "1"; lim.className = "usd";
-    lim.value = u.limitUsd ?? ""; lim.placeholder = "alap"; cell(tr, "").appendChild(lim);
+    lim.value = u.limitUsd ?? ""; lim.placeholder = "default"; cell(tr, "").appendChild(lim);
     const mode = document.createElement("select");
-    for (const [v, t] of [["", "alap"], ["downgrade", "csak olcsó modell"], ["block", "tiltás"]]) { const o = new Option(t, v); mode.add(o); }
+    for (const [v, t] of [["", "default"], ["downgrade", "cheap model only"], ["block", "block"]]) { const o = new Option(t, v); mode.add(o); }
     mode.value = u.mode || ""; cell(tr, "").appendChild(mode);
-    const models = document.createElement("input"); models.className = "models"; models.placeholder = "mind";
-    models.value = (u.allowedModels || []).join(", "); models.title = "Vesszővel elválasztva: " + s.availableModels.join(", ");
+    const models = document.createElement("input"); models.className = "models"; models.placeholder = "all";
+    models.value = (u.allowedModels || []).join(", "); models.title = "Comma-separated: " + s.availableModels.join(", ");
     cell(tr, "").appendChild(models);
-    const btn = document.createElement("button"); btn.textContent = "Mentés";
+    const btn = document.createElement("button"); btn.textContent = "Save";
     btn.onclick = async () => {
       const list = models.value.split(",").map((x) => x.trim()).filter(Boolean);
       await api("/admin/api/budgets/" + encodeURIComponent(u.userId), { method: "PUT", body: JSON.stringify({
@@ -124,7 +124,7 @@ $("famSave").onclick = async () => {
 };
 $("csv").onclick = async () => {
   const res = await api("/admin/api/events.csv?month=" + $("month").value);
-  const a = document.createElement("a"); a.href = URL.createObjectURL(await res.blob()); a.download = "hasznalat-" + $("month").value + ".csv"; a.click();
+  const a = document.createElement("a"); a.href = URL.createObjectURL(await res.blob()); a.download = "usage-" + $("month").value + ".csv"; a.click();
 };
 if (token) start();
 </script>

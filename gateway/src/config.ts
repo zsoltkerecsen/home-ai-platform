@@ -60,11 +60,11 @@ export function parseModelsFile(text: string): ModelsFile {
   const ids = new Set(parsed.models.map((m) => m.id));
   for (const tier of TIERS) {
     for (const id of parsed.tiers[tier]) {
-      if (!ids.has(id)) throw new Error(`tiers.${tier}: ismeretlen modell: ${id}`);
+      if (!ids.has(id)) throw new Error(`tiers.${tier}: unknown model: ${id}`);
     }
   }
   if (parsed.classifierModel && !ids.has(parsed.classifierModel)) {
-    throw new Error(`classifierModel: ismeretlen modell: ${parsed.classifierModel}`);
+    throw new Error(`classifierModel: unknown model: ${parsed.classifierModel}`);
   }
   return parsed;
 }
@@ -72,13 +72,13 @@ export function parseModelsFile(text: string): ModelsFile {
 function num(v: string | undefined): number | null {
   if (v === undefined || v.trim() === "") return null;
   const n = Number(v);
-  if (!Number.isFinite(n) || n < 0) throw new Error(`Érvénytelen szám: ${v}`);
+  if (!Number.isFinite(n) || n < 0) throw new Error(`Invalid number: ${v}`);
   return n;
 }
 
 function required(env: NodeJS.ProcessEnv, name: string): string {
   const v = env[name];
-  if (!v) throw new Error(`Hiányzó környezeti változó: ${name}`);
+  if (!v) throw new Error(`Missing environment variable: ${name}`);
   return v;
 }
 

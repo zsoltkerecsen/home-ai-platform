@@ -49,14 +49,14 @@ export async function checkBudget(store: Store, policy: BudgetPolicy, userId: st
     return {
       ...base,
       action: mode,
-      reason: `saját havi keret elérve (${userSpend.toFixed(2)} / ${userLimit.toFixed(2)} USD)`,
+      reason: `your monthly budget is used up (${userSpend.toFixed(2)} / ${userLimit.toFixed(2)} USD)`,
     };
   }
   if (famLimit !== null && familySpend >= famLimit) {
     return {
       ...base,
       action: "downgrade",
-      reason: `családi havi keret elérve (${familySpend.toFixed(2)} / ${famLimit.toFixed(2)} USD)`,
+      reason: `the family monthly budget is used up (${familySpend.toFixed(2)} / ${famLimit.toFixed(2)} USD)`,
     };
   }
   return { ...base, action: "ok" };

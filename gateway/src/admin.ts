@@ -92,7 +92,7 @@ export function registerAdmin(app: FastifyInstance, deps: Deps) {
       const lines = [cols.join(","), ...rows.map((r) => cols.map((c) => csvCell(r[c])).join(","))];
       return reply
         .type("text/csv; charset=utf-8")
-        .header("content-disposition", `attachment; filename="hasznalat-${month}.csv"`)
+        .header("content-disposition", `attachment; filename="usage-${month}.csv"`)
         .send("﻿" + lines.join("\n"));
     });
 

@@ -13,7 +13,7 @@ export class MockProvider implements Provider {
     const last = [...msgs].reverse().find((m) => m.role === "user");
     const text = typeof last?.content === "string" ? last.content : JSON.stringify(last?.content ?? "");
     if (text.includes("[fail]")) throw new RetryableProviderError("mock overloaded", 529);
-    const answer = `(${opts.model.id}, ${opts.effort}) Ezt kérdezted: ${text}`;
+    const answer = `(${opts.model.id}, ${opts.effort}) You asked: ${text}`;
     for (const piece of answer.match(/.{1,12}/gs) ?? []) onDelta({ type: "text", text: piece });
     const inputChars = msgs.reduce((n, m) => n + JSON.stringify(m.content ?? "").length, 0);
     return {

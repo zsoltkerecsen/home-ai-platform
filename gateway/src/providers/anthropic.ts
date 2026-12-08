@@ -38,7 +38,7 @@ function userPart(part: unknown): BetaContentBlockParam | null {
       const m = DATA_URL.exec(url);
       if (m) {
         const mediaType = m[1]!;
-        if (!IMAGE_TYPES.has(mediaType)) return { type: "text", text: `[nem támogatott képformátum: ${mediaType}]` };
+        if (!IMAGE_TYPES.has(mediaType)) return { type: "text", text: `[unsupported image format: ${mediaType}]` };
         return {
           type: "image",
           source: { type: "base64", media_type: mediaType as "image/png", data: m[2]! },

@@ -10,6 +10,6 @@ describe("models.yaml", () => {
   });
   it("rejects a tier naming an unknown model", () => {
     const text = `models:\n  - {id: a, provider: mock, input: 1, output: 1}\ntiers:\n  simple: [a]\n  general: [a]\n  hard: [b]\n`;
-    expect(() => parseModelsFile(text)).toThrow(/ismeretlen modell: b/);
+    expect(() => parseModelsFile(text)).toThrow(/unknown model: b/);
   });
 });

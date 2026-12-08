@@ -38,7 +38,7 @@ function providerFor(deps: Deps, m: ModelDef): Provider | undefined {
 }
 
 export function blockedMessage(reason: string): string {
-  return `⚠️ A kérést most nem tudom teljesíteni: ${reason}. Szólj a család adminjának, ha pótkeretet kérnél.`;
+  return `⚠️ I can't answer this right now: ${reason}. Ask the family admin if you need more budget.`;
 }
 
 /**
@@ -87,7 +87,7 @@ export async function runChat(deps: Deps, req: ChatRequest, ctx: RequestContext,
 
   const decision = await checkBudget(store, config, ctx.userId);
   if (decision.action === "block") {
-    emit({ content: blockedMessage(decision.reason ?? "elfogyott a keret") });
+    emit({ content: blockedMessage(decision.reason ?? "the budget is used up") });
     emit({}, "stop");
     emitUsage(emptyUsage());
     await store.recordUsage({ ...base, kind: "chat", ...emptyUsage(), costUsd: 0, status: "blocked", routeReason: decision.reason });
@@ -103,11 +103,11 @@ export async function runChat(deps: Deps, req: ChatRequest, ctx: RequestContext,
   let reason: string;
   if (decision.action === "downgrade") {
     tier = "simple";
-    reason = `olcsó modell: ${decision.reason}`;
+    reason = `cheap model: ${decision.reason}`;
     if (explicit && !config.models.tiers.simple.includes(explicit)) explicit = undefined;
   } else if (explicit) {
     tier = tierOfModel(config.models.tiers, explicit);
-    reason = "a felhasználó választotta";
+    reason = "chosen by the user";
   } else {
     const features = extractFeatures(req);
     const c = deps.classifier && !config.mockProvider ? await deps.classifier(features) : heuristicTier(features);
@@ -121,7 +121,7 @@ export async function runChat(deps: Deps, req: ChatRequest, ctx: RequestContext,
         provider: cm.provider,
         model: cm.id,
         tier,
-        routeReason: "besorolás",
+        routeReason: "classification",
         ...c.classifierUsage.usage,
         costUsd: costUsd(cm, c.classifierUsage.usage),
         status: "ok",
@@ -131,7 +131,7 @@ export async function runChat(deps: Deps, req: ChatRequest, ctx: RequestContext,
 
   const list = candidates(models, config.models.tiers, tier, (m) => isAllowed(m) && !!providerFor(deps, m), explicit);
   if (list.length === 0) {
-    const msg = "nincs elérhető, számodra engedélyezett modell";
+    const msg = "no model is available that you are allowed to use";
     emit({ content: blockedMessage(msg) });
     emit({}, "stop");
     emitUsage(emptyUsage());
@@ -186,7 +186,7 @@ export async function runChat(deps: Deps, req: ChatRequest, ctx: RequestContext,
         continue;
       }
       if (!sentRole) {
-        emit({ content: `⚠️ Hiba a modellhívásban (${model.id}): ${message}` });
+        emit({ content: `⚠️ The model call failed (${model.id}): ${message}` });
         emit({}, "stop");
         emitUsage(emptyUsage());
         return;
@@ -202,7 +202,7 @@ export async function runChat(deps: Deps, req: ChatRequest, ctx: RequestContext,
       provider: model.provider,
       model: result.model,
       tier,
-      routeReason: errors.length ? `${reason}; tartalék: ${errors.join(" | ")}` : reason,
+      routeReason: errors.length ? `${reason}; fallback after: ${errors.join(" | ")}` : reason,
       ...result.usage,
       costUsd: costUsd(priced, result.usage),
       status,
@@ -213,7 +213,7 @@ export async function runChat(deps: Deps, req: ChatRequest, ctx: RequestContext,
     return;
   }
 
-  emit({ content: blockedMessage(`egyik modell sem válaszolt (${errors.join(" | ")})`) });
+  emit({ content: blockedMessage(`no model answered (${errors.join(" | ")})`) });
   emit({}, "stop");
   emitUsage(emptyUsage());
 }

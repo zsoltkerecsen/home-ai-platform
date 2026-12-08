@@ -22,7 +22,7 @@ describe("runChat", () => {
     const d = deps();
     const res = await run(d, "Szia!");
     expect(res.model).toBe("claude-haiku-5-5");
-    expect(res.choices[0]!.message.content).toContain("Ezt kérdezted: Szia!");
+    expect(res.choices[0]!.message.content).toContain("You asked: Szia!");
     expect(d.store.events_).toHaveLength(1);
     expect(d.store.events_[0]).toMatchObject({ userId: "u1", kind: "chat", tier: "simple", status: "ok" });
     expect(d.store.events_[0]!.costUsd).toBeGreaterThan(0);
@@ -45,7 +45,7 @@ describe("runChat", () => {
     const res = await run(d, "Szia!");
     expect(res.model).toBe("gemini-3.5-flash-lite");
     expect(d.store.events_.map((e) => e.status)).toEqual(["error", "ok"]);
-    expect(d.store.events_[1]!.routeReason).toContain("tartalék");
+    expect(d.store.events_[1]!.routeReason).toContain("fallback");
   });
 
   it("downgrades to the cheap tier when the user's budget is used up", async () => {
@@ -60,7 +60,7 @@ describe("runChat", () => {
     const d = deps();
     await d.store.setBudget({ userId: "u1", monthlyUsd: 0, mode: "block", allowedModels: null });
     const res = await run(d, "Szia!");
-    expect(res.choices[0]!.message.content).toContain("keret");
+    expect(res.choices[0]!.message.content).toContain("budget");
     expect(d.store.events_[0]!.status).toBe("blocked");
   });
 
@@ -76,6 +76,6 @@ describe("runChat", () => {
     const res = await run(d, "Szia!", "claude-opus-5-5", "kid");
     expect(res.model).toBe("claude-haiku-5-5");
     const hard = await run(d, "Bizonyítsd be, hogy végtelen sok prím van.", "auto", "kid");
-    expect(hard.choices[0]!.message.content).toContain("nincs elérhető");
+    expect(hard.choices[0]!.message.content).toContain("no model is available");
   });
 });

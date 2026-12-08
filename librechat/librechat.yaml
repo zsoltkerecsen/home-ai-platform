@@ -4,20 +4,19 @@ version: 1.3.19
 cache: true
 
 interface:
-  customWelcome: 'Szia! Miben segíthetek ma?'
-  # A tagok a Házi AI végpontot használják; a végpontválasztó csak zavarna.
+  customWelcome: 'Hi! How can I help you today?'
   modelSelect: true
   fileSearch: false
   termsOfService:
     modalAcceptance: true
-    # A belépéskor elfogadandó tájékoztató: az admin láthat minden beszélgetést (spec D7).
-    modalTitle: 'Házi AI – tájékoztató'
+    # Belépéskor elfogadandó tájékoztató (spec D7). A felület nyelve angol (Zsolt döntése, 2026-12-08).
+    modalTitle: 'Házi AI – before you start'
     modalContent: |
-      A Házi AI a család saját, privát AI felülete.
+      Házi AI is our family's own private AI workspace.
 
-      - A család adminja a felügyelet és a kiskorúak védelme érdekében megnyithatja a beszélgetéseket; minden ilyen megtekintés naplózva lesz.
-      - Minden modellhívásról napló készül (ki, mikor, melyik modell, hány token, mennyi költség).
-      - Mindenkinek havi kerete van; ha elfogy, a rendszer olcsóbb modellre vált, vagy az admin döntése szerint szünetel.
+      - To keep everyone safe, especially younger family members, the family admin can open conversations. Every such view is logged.
+      - Every model call is logged: who, when, which model, how many tokens and what it cost.
+      - Everyone has a monthly budget. When it runs out, you get a cheaper model, or access pauses until next month, as the admin decides.
 
 # Regisztráció csak meghívóval (ALLOW_REGISTRATION=false a .env-ben), közösségi belépés nincs.
 registration:
