@@ -1,0 +1,108 @@
+# Telepítés
+
+A rendszer egyetlen gépen fut Docker Compose-zal: első körben egy GCP virtuális gépen, később változtatás nélkül az otthoni Debian szerveren. Kívülről csak a Cloudflare Tunnelen át érhető el, nyitott port nélkül.
+
+```
+böngésző ──HTTPS──▶ Cloudflare ──tunnel──▶ cloudflared ──▶ LibreChat :3080 ──▶ Home AI gateway :8080 ──▶ Claude / Gemini / OpenAI
+                                                              │                    │
+                                                           MongoDB             PostgreSQL (napló, keretek; pgvector)
+                                                           Meilisearch
+```
+
+| Szolgáltatás | Image | Feladat |
+| --- | --- | --- |
+| librechat | `librechat/librechat:v0.8.9` | Felület, belépés (passkey, 2FA), chatek, projektek, agentek |
+| mongodb | `mongo:8.0.20` | A LibreChat adatai |
+| meilisearch | `getmeili/meilisearch:v1.35.1` | Keresés a chatekben |
+| postgres | `pgvector/pgvector:0.8.0-pg17-trixie` | A gateway naplója és keretei; később szemantikus cache és RAG |
+| gateway | saját (`gateway/`) | Auto modellválasztás, tartalék szolgáltató, keretek, használati napló, admin oldal |
+| cloudflared | `cloudflare/cloudflared:2026.12.0` | Elérés kívülről (`tunnel` profil) |
+
+## 1. Helyi próba (kulcsok nélkül)
+
+```bash
+./scripts/init-env.sh                       # .env véletlen titkokkal
+sed -i 's/^MOCK_PROVIDER=false/MOCK_PROVIDER=true/' .env
+docker compose up -d --build
+./scripts/create-admin.sh te@example.com "Neved" felhasznalonev
+```
+
+Ezután a http://localhost:3080 címen lehet belépni. `MOCK_PROVIDER=true` mellett a gateway nem hív szolgáltatót, csak visszaírja a kérdést a választott modell nevével, így a teljes folyamat (belépés, Auto választás, napló, keret) kulcsok és költség nélkül kipróbálható. Jelszavas belépésnél a rendszer az első alkalommal Authenticator-kód beállítását kéri.
+
+## 2. GCP virtuális gép
+
+Költséggel jár, ezért csak döntés után:
+
+```bash
+PROJECT=<gcp-projekt-azonosító> ./scripts/gcp/create-vm.sh
+gcloud compute ssh home-ai --zone europe-west3-b --tunnel-through-iap
+# a gépen:
+curl -fsSL https://raw.githubusercontent.com/zsoltkerecsen/home-ai-platform/main/scripts/gcp/vm-setup.sh | bash
+```
+
+A `create-vm.sh` egy e2-medium gépet hoz létre Frankfurtban Debian 13-mal, napi lemezpillanatképpel, bejövő port nélkül (SSH csak a Google IAP-on át).
+
+## 3. Cím és Cloudflare Tunnel
+
+A passkey a címhez (domainhez) kötődik, ezért a címet az első tag regisztrációja előtt kell véglegesen kiválasztani.
+
+- **Saját domain (javasolt)**: a domaint a Cloudflare-en kell kezelni. Cloudflare Zero Trust → Networks → Tunnels → Create tunnel; a Public hostname legyen pl. `ai.<domain>` → `http://librechat:3080`. A kapott tokent a `.env` `CLOUDFLARE_TUNNEL_TOKEN` sorába kell írni, a `DOMAIN_CLIENT` és `DOMAIN_SERVER` értéke `https://ai.<domain>` lesz.
+- **Domain nélkül**: a Cloudflare ingyenes „quick tunnel” címe minden újraindításkor változik, ezért passkey-hez nem használható. Domain nélküli tartós megoldás a Tailscale (csak a család eszközeiről érhető el), ez külön döntés.
+
+Indítás a tunnellel:
+
+```bash
+docker compose --profile tunnel up -d --build
+```
+
+## 4. Kulcsok és keretek (`.env`)
+
+| Változó | Mi ez |
+| --- | --- |
+| `GATEWAY_ANTHROPIC_API_KEY` | Claude API-kulcs abból a Console-szervezetből, amelyhez a Max-csomag API-jóváírása tartozik |
+| `GATEWAY_GOOGLE_API_KEY` | Gemini API-kulcs az AI Studióból |
+| `GATEWAY_OPENAI_API_KEY` | Opcionális |
+| `DEFAULT_USER_MONTHLY_USD` | Alapértelmezett havi keret tagonként |
+| `FAMILY_MONTHLY_USD` | A család teljes havi kerete; elérésekor mindenki csak az olcsó modellt kapja |
+| `OVER_BUDGET_MODE` | Tagi keret felett: `downgrade` (csak olcsó modell) vagy `block` (tiltás) |
+
+A szolgáltatói kulcsok szándékosan `GATEWAY_` előtagot kapnak: így csak a gateway látja őket, és a LibreChat nem tudja a keretet és a naplót megkerülve hívni a szolgáltatókat.
+
+## 5. Tagok
+
+```bash
+./scripts/create-admin.sh <email> "<Név>" <felhasználónév>   # az első fiók automatikusan admin
+./scripts/invite.sh anna@example.com                          # meghívó link, 72 óráig érvényes
+```
+
+E-mail szolgáltatás nélkül az `invite.sh` kiírja a linket, ezt kell elküldeni a tagnak. Ha a `.env`-ben be van állítva e-mail (pl. Gmail alkalmazásjelszóval), a LibreChat maga küldi a meghívót.
+
+## 6. Használat és keretek (admin)
+
+Az admin oldal csak a gépről érhető el, kívülről nem:
+
+```bash
+gcloud compute ssh home-ai --zone europe-west3-b --tunnel-through-iap -- -L 8080:127.0.0.1:8080
+# böngészőben: http://localhost:8080/admin  (belépés: GATEWAY_ADMIN_TOKEN)
+```
+
+Itt látszik a család és a tagok havi költése, modellenkénti és napi bontás, CSV-export, és itt állítható a családi keret, a tagonkénti keret, a keret feletti viselkedés és a tag számára engedélyezett modellek (pl. kiskorúnak csak az olcsó modell).
+
+A modellek, árak és a router sorrendje a `gateway/config/models.yaml` fájlban van; módosítás után: `docker compose restart gateway`.
+
+## 7. Mentés
+
+```bash
+./scripts/backup.sh     # MongoDB, PostgreSQL és a feltöltött fájlok a ./backups mappába, 14 nap megőrzéssel
+```
+
+Javasolt napi cron a gépen: `15 3 * * * /opt/home-ai/scripts/backup.sh >> /var/log/home-ai-backup.log 2>&1`. A mentések Google Drive-ra és az otthoni NAS-ra másolása a 2. mérföldkő része.
+
+## 8. Frissítés
+
+```bash
+git pull
+docker compose --profile tunnel up -d --build
+```
+
+A LibreChat verziója a `docker-compose.yml`-ben rögzített; új verzióra váltás előtt a kiadási jegyzetet és a `librechat.yaml` `version` mezőjét kell ellenőrizni.

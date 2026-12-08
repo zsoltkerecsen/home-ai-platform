@@ -1,0 +1,119 @@
+# Home AI – a teljes rendszer egy gépen (GCP VM, később az otthoni Debian szerver).
+# Indítás:   docker compose up -d --build
+# Tunnellel: docker compose --profile tunnel up -d --build
+# Kívülről csak a Cloudflare Tunnel ér el bármit; a portok csak a gép saját címén figyelnek.
+
+name: home-ai
+
+services:
+  librechat:
+    image: docker.io/librechat/librechat:v0.8.9
+    restart: unless-stopped
+    depends_on:
+      mongodb:
+        condition: service_started
+      meilisearch:
+        condition: service_started
+      gateway:
+        condition: service_healthy
+    env_file: .env
+    environment:
+      HOST: 0.0.0.0
+      PORT: 3080
+      NODE_ENV: production
+      MONGO_URI: mongodb://mongodb:27017/LibreChat
+      MEILI_HOST: http://meilisearch:7700
+      LIBRECHAT_TEMP_CREDENTIALS_PATH: /app/data/.env.temp
+    ports:
+      - "127.0.0.1:3080:3080"
+    volumes:
+      - ./librechat/librechat.yaml:/app/librechat.yaml:ro
+      - librechat-uploads:/app/uploads
+      - librechat-images:/app/client/public/images
+      - librechat-logs:/app/logs
+      - librechat-data:/app/data
+    mem_limit: 1536m
+
+  mongodb:
+    image: docker.io/library/mongo:8.0.20
+    restart: unless-stopped
+    # Csak a belső Docker-hálózaton érhető el; hitelesítés nélkül fut, mint az upstream.
+    command: mongod --noauth --wiredTigerCacheSizeGB 0.25
+    volumes:
+      - mongo-data:/data/db
+    mem_limit: 768m
+
+  meilisearch:
+    image: docker.io/getmeili/meilisearch:v1.35.1
+    restart: unless-stopped
+    environment:
+      MEILI_HOST: http://meilisearch:7700
+      MEILI_NO_ANALYTICS: "true"
+      MEILI_MASTER_KEY: ${MEILI_MASTER_KEY:?MEILI_MASTER_KEY hiányzik a .env-ből}
+    volumes:
+      - meili-data:/meili_data
+    mem_limit: 384m
+
+  postgres:
+    image: docker.io/pgvector/pgvector:0.8.0-pg17-trixie
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: homeai
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?POSTGRES_PASSWORD hiányzik a .env-ből}
+      POSTGRES_DB: gateway
+    volumes:
+      - pg-data:/var/lib/postgresql/data
+      - ./deploy/postgres/01-init.sql:/docker-entrypoint-initdb.d/01-init.sql:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U homeai -d gateway"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+    mem_limit: 384m
+
+  gateway:
+    build: ./gateway
+    image: home-ai/gateway:local
+    restart: unless-stopped
+    depends_on:
+      postgres:
+        condition: service_healthy
+    environment:
+      DATABASE_URL: postgres://homeai:${POSTGRES_PASSWORD}@postgres:5432/gateway
+      GATEWAY_API_KEY: ${GATEWAY_API_KEY:?GATEWAY_API_KEY hiányzik a .env-ből}
+      GATEWAY_ADMIN_TOKEN: ${GATEWAY_ADMIN_TOKEN:?GATEWAY_ADMIN_TOKEN hiányzik a .env-ből}
+      ANTHROPIC_API_KEY: ${GATEWAY_ANTHROPIC_API_KEY:-}
+      GOOGLE_API_KEY: ${GATEWAY_GOOGLE_API_KEY:-}
+      OPENAI_API_KEY: ${GATEWAY_OPENAI_API_KEY:-}
+      DEFAULT_USER_MONTHLY_USD: ${DEFAULT_USER_MONTHLY_USD:-}
+      FAMILY_MONTHLY_USD: ${FAMILY_MONTHLY_USD:-}
+      OVER_BUDGET_MODE: ${OVER_BUDGET_MODE:-downgrade}
+      BUDGET_TIMEZONE: ${BUDGET_TIMEZONE:-Europe/Budapest}
+      MOCK_PROVIDER: ${MOCK_PROVIDER:-false}
+    volumes:
+      # A modellek, árak és szintek a gép újraépítése nélkül szerkeszthetők (utána: docker compose restart gateway).
+      - ./gateway/config/models.yaml:/app/config/models.yaml:ro
+    # Az admin oldal csak a gépről érhető el: gcloud compute ssh ... -- -L 8080:127.0.0.1:8080
+    ports:
+      - "127.0.0.1:8080:8080"
+    mem_limit: 256m
+
+  cloudflared:
+    image: docker.io/cloudflare/cloudflared:2026.12.0
+    profiles: ["tunnel"]
+    restart: unless-stopped
+    command: tunnel --no-autoupdate run
+    environment:
+      TUNNEL_TOKEN: ${CLOUDFLARE_TUNNEL_TOKEN:-}
+    depends_on:
+      - librechat
+    mem_limit: 128m
+
+volumes:
+  librechat-uploads:
+  librechat-images:
+  librechat-logs:
+  librechat-data:
+  mongo-data:
+  meili-data:
+  pg-data:

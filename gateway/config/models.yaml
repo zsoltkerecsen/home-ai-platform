@@ -1,0 +1,67 @@
+# Home AI gateway – modellek, árak és router-szintek.
+# Az árak USD / 1 millió token (szolgáltatói listaár, 2026-12-08-i állapot).
+# Ellenőrizd őket a szolgáltatók árlapján; a Gemini-árak harmadik féltől
+# származó összesítésből vannak (az ai.google.dev ebből a környezetből nem volt elérhető).
+#   Claude: https://platform.claude.com/docs/en/about-claude/pricing
+#   Gemini: https://ai.google.dev/gemini-api/docs/pricing
+#
+# cacheRead / cacheWrite: ha hiányzik, cacheRead = 0,1 × input, cacheWrite = 1,25 × input.
+
+models:
+  - id: claude-haiku-5-5
+    label: Claude Haiku 5.5
+    provider: anthropic
+    input: 0.10
+    output: 0.50
+  - id: claude-sonnet-5-5
+    label: Claude Sonnet 5.5
+    provider: anthropic
+    input: 2.00
+    output: 10.00
+    cacheRead: 0.10
+    refusalFallback: true
+  - id: claude-opus-5-5
+    label: Claude Opus 5.5
+    provider: anthropic
+    input: 4.00
+    output: 20.00
+    cacheRead: 0.20
+    refusalFallback: true
+  - id: gemini-3.5-flash-lite
+    label: Gemini 3.5 Flash-Lite
+    provider: google
+    input: 0.30
+    output: 2.50
+  - id: gemini-3.8-flash
+    label: Gemini 3.8 Flash
+    provider: google
+    input: 0.75   # bevezető ár 2026-12-31-ig, utána 1.50 / 7.50
+    output: 3.75
+  - id: gemini-3.1-pro-preview
+    label: Gemini 3.1 Pro
+    provider: google
+    input: 2.00
+    output: 12.00
+  # OpenAI opcionális: csak akkor aktív, ha OPENAI_API_KEY be van állítva.
+  # - id: gpt-x
+  #   label: GPT-X
+  #   provider: openai
+  #   input: 0
+  #   output: 0
+
+# Router-szintek: a lista sorrendje a preferencia. Az első elérhető modell
+# válaszol, hiba vagy limit esetén a következő (tartalék).
+# A Claude áll elöl, mert a Max-csomag havi API-jóváírása fedezi.
+tiers:
+  simple: [claude-haiku-5-5, gemini-3.5-flash-lite]
+  general: [claude-sonnet-5-5, gemini-3.8-flash]
+  hard: [claude-opus-5-5, gemini-3.1-pro-preview]
+
+# Szintenkénti gondolkodási erő (low | medium | high).
+effort:
+  simple: low
+  general: medium
+  hard: high
+
+# A besoroló (Auto) melyik modellel dönt a szintről.
+classifierModel: claude-haiku-5-5
