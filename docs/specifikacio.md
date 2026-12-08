@@ -31,11 +31,11 @@ A javaslat egy saját üzemeltetésű, csak meghívott családtagok által elér
 - D8. Egy rendszer egy családot szolgál ki (nincs több-családos működés).
 - D9. A meglévő Claude, ChatGPT és Gemini előfizetéseket bejelentkezéssel szeretnéd bekötni; hogy ez szolgáltatónként mennyire lehetséges, az előfizetések fejezetben van.
 - D10. Nincs saját domain; a választást a GCP-futtatás rész tárgyalja.
-- D11. Előfizetések: Claude Max és Google AI Pro (a ChatGPT-csomagot Plusnak feltételezzük). Ezért a Claude az elsődleges szolgáltató a havi 100 USD API-jóváírás miatt, a Gemini a beágyazást és a tartalékot adja a 10 USD jóváírásból, az OpenAI opcionális.
+- D11. Előfizetések: Claude Max és Google AI Pro valamint a legalacsonyabb fizetős ChatGPT-csomag (API-jóváírás nélkül; a „Sign in with ChatGPT” csak Plus és Pro csomaggal használható). Ezért a Claude az elsődleges szolgáltató a havi 100 USD API-jóváírás miatt, a Gemini a beágyazást és a tartalékot adja a 10 USD jóváírásból, az OpenAI opcionális.
 
 **Nyitott kérdések**
 
-- [ ] A ChatGPT-csomag Plus vagy Pro? Pro esetén havi 100+ USD OpenAI API-jóváírás is jár.
+- [ ] A ChatGPT-csomag Go vagy Plus? Go esetén az előfizetés nem köthető be, az OpenAI csak külön API-egyenleggel használható.
 - [ ] Az agenteknek mely fiókokhoz kell hozzáférni (Gmail, Messenger, WhatsApp, hirdetési oldalak)?
 - [ ] Domain: vásároljunk egyet (javasolt), vagy maradjon az ingyenes Google-cím?
 
