@@ -4,9 +4,21 @@ Privát, csak meghívott családtagok által elérhető, claude.ai-hoz hasonló 
 
 ## Dokumentáció
 
-- [Rendszerspecifikáció v0.1](docs/specifikacio.md): célok, jogosultságok, kvóták, funkciólista, képernyőtervek, storyboard, architektúra, költség.
+- [Telepítés](docs/telepites.md): helyi próba, GCP, Cloudflare Tunnel, tagok, admin oldal, mentés.
+- [Mérföldkövek](docs/merfoldkovek.md): mi van kész, mi jön.
+- [Rendszerspecifikáció](docs/specifikacio.md): célok, jogosultságok, kvóták, funkciólista, képernyőtervek, storyboard, architektúra, költség.
 - Élő, szerkeszthető változat: [Claude Docs](https://claude.ai/artifact/9D6yR1HTPPNLN59hvJwBok).
+
+## Felépítés
+
+| Mappa | Tartalom |
+| --- | --- |
+| `docker-compose.yml`, `.env.example` | A teljes rendszer egy gépen |
+| `librechat/` | LibreChat konfiguráció (v0.8.9); a 2. mérföldkőtől itt lesz a fork kódja is |
+| `gateway/` | Házi gateway: Auto modellválasztás, tartalék szolgáltató, keretek, használati napló, admin oldal |
+| `scripts/` | Titkok, első admin, meghívó, mentés, GCP-gép |
+| `deploy/` | Adatbázis-inicializálás |
 
 ## Állapot
 
-Tervezési fázis. Kód még nincs.
+1. mérföldkő: működő alap, helyben kipróbálva, GCP-re még nincs telepítve. Részletek: [docs/merfoldkovek.md](docs/merfoldkovek.md).
