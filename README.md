@@ -4,6 +4,7 @@ Privát, csak meghívott családtagok által elérhető, claude.ai-hoz hasonló 
 
 ## Dokumentáció
 
+- [Előkészítés](docs/elokeszites.md): GCP-projekt, domain, Claude- és Gemini-kulcs beszerzése.
 - [Telepítés](docs/telepites.md): helyi próba, GCP, Cloudflare Tunnel, tagok, admin oldal, mentés.
 - [Mérföldkövek](docs/merfoldkovek.md): mi van kész, mi jön.
 - [Rendszerspecifikáció](docs/specifikacio.md): célok, jogosultságok, kvóták, funkciólista, képernyőtervek, storyboard, architektúra, költség.

@@ -1,5 +1,7 @@
 # Telepítés
 
+> Előtte: [előkészítés](elokeszites.md) (GCP-projekt, domain, API-kulcsok).
+
 A rendszer egyetlen gépen fut Docker Compose-zal: első körben egy GCP virtuális gépen, később változtatás nélkül az otthoni Debian szerveren. Kívülről csak a Cloudflare Tunnelen át érhető el, nyitott port nélkül.
 
 ```
