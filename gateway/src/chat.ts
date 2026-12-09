@@ -180,6 +180,8 @@ export async function runChat(deps: Deps, req: ChatRequest, ctx: RequestContext,
         error: message.slice(0, 500),
         latencyMs: Date.now() - started,
       });
+      // The client went away: nobody is waiting for a fallback answer.
+      if (ctx.signal?.aborted) return;
       if (err instanceof RetryableProviderError) {
         errors.push(`${model.id}: ${message}`);
         deps.log?.warn({ model: model.id, err: message }, "provider failed, trying next");
@@ -213,7 +215,7 @@ export async function runChat(deps: Deps, req: ChatRequest, ctx: RequestContext,
     return;
   }
 
-  emit({ content: blockedMessage(`no model answered (${errors.join(" | ")})`) });
+  emit({ content: `⚠️ No model could answer right now. Please try again in a minute. (${errors.join(" | ")})` });
   emit({}, "stop");
   emitUsage(emptyUsage());
 }

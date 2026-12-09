@@ -44,6 +44,16 @@ curl -fsSL https://raw.githubusercontent.com/zsoltkerecsen/home-ai-platform/main
 
 A `create-vm.sh` egy e2-medium gépet hoz létre Frankfurtban Debian 13-mal, napi lemezpillanatképpel, bejövő port nélkül (SSH csak a Google IAP-on át).
 
+### Kipróbálás domain és tunnel nélkül
+
+A LibreChat (3080) és a gateway (8080) a gépen csak a 127.0.0.1-en figyel, kívülről nem érhető el, ezért a `gcloud compute start-iap-tunnel` ezekre a portokra nem működik. SSH-porttovábbítással viszont igen. Cloud Shellben egy külön fülön futtasd, és hagyd futni:
+
+```bash
+gcloud compute ssh home-ai --zone europe-west3-b --tunnel-through-iap -- -N -L 3080:127.0.0.1:3080 -L 8081:127.0.0.1:8080
+```
+
+Ezután a Cloud Shell **Web Preview** menüjében a **Change port** opcióval nyisd meg a **3080**-as portot (ez a felület), vagy a **8081**-est, és a címhez írd hozzá: `/admin` (ez az admin oldal). Saját gépről, telepített gcloud mellett ugyanez a parancs működik; ott a böngészőben a `http://localhost:3080` és a `http://localhost:8081/admin` címet kell megnyitni.
+
 ## 3. Cím és Cloudflare Tunnel
 
 A passkey a címhez (domainhez) kötődik, ezért a címet az első tag regisztrációja előtt kell véglegesen kiválasztani.
@@ -84,8 +94,9 @@ E-mail szolgáltatás nélkül az `invite.sh` kiírja a linket, ezt kell elküld
 Az admin oldal csak a gépről érhető el, kívülről nem:
 
 ```bash
-gcloud compute ssh home-ai --zone europe-west3-b --tunnel-through-iap -- -L 8080:127.0.0.1:8080
-# böngészőben: http://localhost:8080/admin  (belépés: GATEWAY_ADMIN_TOKEN)
+gcloud compute ssh home-ai --zone europe-west3-b --tunnel-through-iap -- -N -L 8081:127.0.0.1:8080
+# böngészőben: http://localhost:8081/admin  (Cloud Shellben: Web Preview, 8081-es port, majd /admin)
+# belépés: GATEWAY_ADMIN_TOKEN (a gépen: grep GATEWAY_ADMIN_TOKEN /opt/home-ai/.env)
 ```
 
 Itt látszik a család és a tagok havi költése, modellenkénti és napi bontás, CSV-export, és itt állítható a családi keret, a tagonkénti keret, a keret feletti viselkedés és a tag számára engedélyezett modellek (pl. kiskorúnak csak az olcsó modell).

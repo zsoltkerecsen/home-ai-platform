@@ -45,8 +45,10 @@ export function buildServer(deps: Deps): FastifyInstance {
         return reply.code(400).send({ error: { message: "x-user-id header is required", type: "invalid_request_error" } });
       }
       const abort = new AbortController();
-      req.raw.on("close", () => {
-        if (!reply.raw.writableEnded) abort.abort();
+      // Abort the provider call only when the client goes away before the answer is complete.
+      // (The request stream's own "close" fires as soon as the body is read, so it cannot be used.)
+      reply.raw.on("close", () => {
+        if (!reply.raw.writableFinished) abort.abort();
       });
       const ctx = {
         userId,
