@@ -56,16 +56,48 @@ Ezután a Cloud Shell **Web Preview** menüjében a **Change port** opcióval ny
 
 ## 3. Cím és Cloudflare Tunnel
 
-A passkey a címhez (domainhez) kötődik, ezért a címet az első tag regisztrációja előtt kell véglegesen kiválasztani.
+A passkey a címhez (domainhez) kötődik, ezért a címet az első tag regisztrációja előtt kell véglegesen kiválasztani. Domain nélkül a Cloudflare ingyenes „quick tunnel” címe minden indításkor változik, ezért tartósan nem használható.
 
-- **Saját domain (javasolt)**: a domaint a Cloudflare-en kell kezelni. Cloudflare Zero Trust → Networks → Tunnels → Create tunnel; a Public hostname legyen pl. `ai.<domain>` → `http://librechat:3080`. A kapott tokent a `.env` `CLOUDFLARE_TUNNEL_TOKEN` sorába kell írni, a `DOMAIN_CLIENT` és `DOMAIN_SERVER` értéke `https://ai.<domain>` lesz.
-- **Domain nélkül**: a Cloudflare ingyenes „quick tunnel” címe minden újraindításkor változik, ezért passkey-hez nem használható. Domain nélküli tartós megoldás a Tailscale (csak a család eszközeiről érhető el), ez külön döntés.
+Feltétel: a domain a Cloudflare-en van ([előkészítés, 2. lépés](elokeszites.md#2-domain)). A cím a példában `ai.<domain>`.
 
-Indítás a tunnellel:
+**a) Tunnel létrehozása (Cloudflare dashboard)**
+
+1. **Networking → Tunnels → Create Tunnel**. Név: `home-ai`, majd **Create Tunnel**.
+2. A **Setup Environment** résznél válaszd a **Docker**-t. A megjelenő parancsból csak a `--token` utáni hosszú értéket másold ki: ez a tunnel tokenje. A parancsot ne futtasd, a Home AI saját `cloudflared` szolgáltatása indítja el.
+3. A tunnel oldalán: **Routes → Add route → Published application**.
+   - **Hostname**: aldomain `ai`, domain a listából.
+   - **Service URL**: `http://librechat:3080` (a Compose-hálózaton belüli cím, nem `localhost`).
+   - **Add route**.
+
+**b) A gépen (SSH)**
 
 ```bash
-docker compose --profile tunnel up -d --build
+cd /opt/home-ai
+nano .env
 ```
+
+Ezeket a sorokat írd át (a tokent csak ide, máshová ne másold):
+
+```
+DOMAIN_CLIENT=https://ai.<domain>
+DOMAIN_SERVER=https://ai.<domain>
+CLOUDFLARE_TUNNEL_TOKEN=<a tunnel tokenje>
+```
+
+Indítás a tunnellel (a LibreChat is újraindul, hogy az új címet használja):
+
+```bash
+docker compose --profile tunnel up -d
+docker compose logs --tail 20 cloudflared   # "Registered tunnel connection" sorokat kell látni
+```
+
+Ha a quick tunnel (`trycloudflare.com`) még fut egy másik ablakban, állítsd le (Ctrl+C).
+
+**c) Ellenőrzés**
+
+- A dashboardon a tunnel állapota **Healthy**.
+- A `https://ai.<domain>` címen bejön a belépés, belépés után a modellválasztóban ott az **Auto** és a modellek, és egy üzenetre válasz jön.
+- Passkeyt csak ezen a címen regisztrálj.
 
 ## 4. Kulcsok és keretek (`.env`)
 
