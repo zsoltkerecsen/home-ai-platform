@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { MockProvider } from "../src/providers/mock.js";
+import type { Provider } from "../src/providers/types.js";
 import { buildServer } from "../src/server.js";
 import { MemoryStore, testConfig } from "./helpers.js";
 
@@ -53,5 +54,66 @@ describe("HTTP API", () => {
     const ok = await a.inject({ method: "GET", url: "/admin/api/summary", headers: { authorization: "Bearer admin-token" } });
     expect(ok.statusCode).toBe(200);
     expect(ok.json().month).toMatch(/^\d{4}-\d{2}$/);
+  });
+});
+
+describe("client disconnect handling", () => {
+  // A provider that takes a moment and reports whether the gateway aborted it.
+  const slow = (seen: { aborted?: boolean }): Provider => ({
+    name: "mock",
+    chat: async (_req, opts, onDelta) => {
+      await new Promise((r) => setTimeout(r, 50));
+      seen.aborted = opts.signal?.aborted ?? false;
+      onDelta({ type: "text", text: "ok" });
+      return { model: opts.model.id, finishReason: "stop", usage: { inputTokens: 1, cacheReadTokens: 0, cacheWriteTokens: 0, outputTokens: 1 } };
+    },
+  });
+
+  for (const stream of [false, true]) {
+    it(`does not abort the provider call once the request body is read (stream: ${stream})`, async () => {
+      const seen: { aborted?: boolean } = {};
+      const server = buildServer({ config: testConfig(), store: new MemoryStore(), providers: new Map([["mock", slow(seen)]]) });
+      await server.listen({ port: 0, host: "127.0.0.1" });
+      const { port } = server.server.address() as { port: number };
+      const res = await fetch(`http://127.0.0.1:${port}/v1/chat/completions`, {
+        method: "POST",
+        headers: { ...auth, "content-type": "application/json" },
+        body: JSON.stringify({ model: "auto", stream, messages: [{ role: "user", content: "Szia" }] }),
+      });
+      const text = await res.text();
+      await server.close();
+      expect(seen.aborted).toBe(false);
+      expect(text).toContain("ok");
+    });
+  }
+});
+
+describe("real client disconnect", () => {
+  it("aborts the provider call when the client goes away mid-answer", async () => {
+    const seen: { aborted?: boolean } = {};
+    const provider: Provider = {
+      name: "mock",
+      chat: async (_req, opts, onDelta) => {
+        onDelta({ type: "text", text: "first" });
+        await new Promise((r) => setTimeout(r, 300));
+        seen.aborted = opts.signal?.aborted ?? false;
+        return { model: opts.model.id, finishReason: "stop", usage: { inputTokens: 1, cacheReadTokens: 0, cacheWriteTokens: 0, outputTokens: 1 } };
+      },
+    };
+    const server = buildServer({ config: testConfig(), store: new MemoryStore(), providers: new Map([["mock", provider]]) });
+    await server.listen({ port: 0, host: "127.0.0.1" });
+    const { port } = server.server.address() as { port: number };
+    const ac = new AbortController();
+    const res = await fetch(`http://127.0.0.1:${port}/v1/chat/completions`, {
+      method: "POST",
+      headers: { ...auth, "content-type": "application/json" },
+      body: JSON.stringify({ model: "auto", stream: true, messages: [{ role: "user", content: "Szia" }] }),
+      signal: ac.signal,
+    });
+    await res.body!.getReader().read();
+    ac.abort();
+    await new Promise((r) => setTimeout(r, 400));
+    await server.close();
+    expect(seen.aborted).toBe(true);
   });
 });
