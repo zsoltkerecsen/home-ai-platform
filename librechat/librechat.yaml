@@ -60,7 +60,7 @@ modelSpecs:
   list:
     - name: 'auto'
       label: 'Auto'
-      description: 'A rendszer a feladathoz illő, legolcsóbb modellt választja.'
+      description: 'Picks the cheapest model that fits the task.'
       default: true
       preset:
         endpoint: 'Home AI'
