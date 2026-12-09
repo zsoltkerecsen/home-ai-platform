@@ -1,0 +1,19 @@
+# End-to-end teszt
+
+A teljes rendszert böngészőből próbálja ki: LibreChat → gateway (keret, router, tartalék modell, napló) →
+a hivatalos Claude/Gemini SDK → egy **hamis modell-API** (`fake-upstream/server.mjs`). Így nem kell hozzá
+API-kulcs, és nincs költsége, de a gateway valódi szolgáltatói kódja fut.
+
+```bash
+e2e/run.sh              # felépít, elindít, tesztel, majd törli a tesztkörnyezetet
+KEEP=1 e2e/run.sh       # a tesztkörnyezet futva marad (hibakereséshez)
+e2e/run.sh -g "budget"  # csak a nevében "budget"-et tartalmazó tesztek
+```
+
+Saját Compose-projektet (`home-ai-e2e`), saját env fájlt (`e2e/.env.e2e`) és saját köteteket használ,
+a valódi `.env`-hez nem nyúl. A 3080-as, 8080-as és 9000-es port kell hozzá a 127.0.0.1-en,
+ezért éles gépen ne futtasd. A GitHubon minden PR-nál lefut (`.github/workflows/e2e.yml`).
+
+A hamis API viselkedését az üzenetbe írt jelölők vezérlik: `[hard]` (a router nehéz feladatnak látja),
+`[overload]` (a Claude 529-cel válaszol, a Geminire kell átállni), `[slow]` (lassan jön a válasz,
+leállítható). Minden válasz `FAKE <modell>: <kérdés>`, így a teszt látja, melyik modell válaszolt.

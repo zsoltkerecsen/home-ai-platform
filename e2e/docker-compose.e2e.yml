@@ -1,0 +1,24 @@
+# End-to-end test stack: the production compose file plus a fake Anthropic/Gemini API.
+# Use through e2e/run.sh, which also creates the test env file and the test users.
+services:
+  fake-upstream:
+    image: docker.io/library/node:22-alpine
+    command: node /srv/server.mjs
+    volumes:
+      - ./e2e/fake-upstream/server.mjs:/srv/server.mjs:ro
+    ports:
+      - "127.0.0.1:9000:9000"
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://127.0.0.1:9000/healthz"]
+      interval: 2s
+      timeout: 2s
+      retries: 20
+
+  gateway:
+    depends_on:
+      fake-upstream:
+        condition: service_healthy
+    environment:
+      # The official SDKs inside the gateway call the fake API instead of the real one.
+      ANTHROPIC_BASE_URL: http://fake-upstream:9000
+      GOOGLE_OPENAI_BASE_URL: http://fake-upstream:9000/v1beta/openai/
