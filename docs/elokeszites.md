@@ -22,7 +22,7 @@ A passkey (Face ID, ujjlenyomat) mindig egy címhez kötődik. Ha a cím későb
 
 1. Regisztrálj ingyenes fiókot a [Cloudflare](https://dash.cloudflare.com/sign-up)-en.
 2. Vásárolj domaint:
-   - **Cloudflare Registrar** (egyszerűbb): Dashboard → Domain Registration → Register Domains. Itt önköltségi áron adják a domaint, egy `.com` jellemzően évi 10–12 USD körül van. A domain automatikusan a Cloudflare-en lesz.
+   - **Cloudflare Registrar** (egyszerűbb): Dashboard → Domains → Register / Buy a domain (a menü neve változhat). Önköltségi áron adják, felár nélkül megújítva: egy `.com` 2026 decemberében kb. évi 11 USD. A domain automatikusan a Cloudflare-en lesz.
    - **`.hu` domain** (ha ez kell): a Cloudflare Registrar nem minden végződést árul, ezért egy magyar regisztrátornál kell megvenni. Utána a Cloudflare-ben: Add a site → add meg a domaint → a regisztrátornál írd át a névszervereket a Cloudflare által megadottakra.
 3. A cím pl. `ai.<domain>` lesz. Ezt a tunnel létrehozásakor állítjuk be, a [telepítési útmutató](telepites.md) 3. lépése szerint.
 
