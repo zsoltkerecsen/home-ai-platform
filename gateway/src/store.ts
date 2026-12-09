@@ -4,7 +4,8 @@ export interface UsageEvent {
   userId: string;
   userEmail?: string;
   conversationId?: string;
-  kind: "chat" | "router";
+  /** chat: an answer; title: LibreChat naming a conversation; router: the Auto classifier. */
+  kind: "chat" | "title" | "router";
   requestedModel: string;
   provider?: string;
   model?: string;
@@ -16,7 +17,7 @@ export interface UsageEvent {
   outputTokens: number;
   costUsd: number;
   cacheHit?: boolean;
-  status: "ok" | "error" | "blocked" | "downgraded";
+  status: "ok" | "error" | "blocked" | "downgraded" | "stopped";
   error?: string;
   latencyMs?: number;
 }

@@ -42,6 +42,18 @@ export function blockedMessage(reason: string): string {
 }
 
 /**
+ * LibreChat names a new conversation with a separate request to the title model
+ * (titleConvo in librechat.yaml). Its prompt is fixed in LibreChat's code.
+ */
+export function isTitleRequest(req: ChatRequest): boolean {
+  const last = [...req.messages].reverse().find((m) => m.role === "user");
+  const text = typeof last?.content === "string"
+    ? last.content
+    : (last?.content ?? []).map((p) => ("text" in p && typeof p.text === "string" ? p.text : "")).join(" ");
+  return /^\s*Provide a concise, \d+-word-or-less title for the conversation/.test(text);
+}
+
+/**
  * Runs one chat completion: budget check, routing, provider call with fallback, usage log.
  * Everything the client should see is pushed to `sink` as OpenAI chunks.
  */
@@ -78,6 +90,13 @@ export async function runChat(deps: Deps, req: ChatRequest, ctx: RequestContext,
     });
   };
 
+  // A title request is logged separately, and never gets a warning as its answer:
+  // LibreChat would show that warning as the conversation's name.
+  const kind = isTitleRequest(req) ? "title" : "chat";
+  const notice = (text: string) => {
+    if (kind === "chat") emit({ content: text });
+  };
+
   const base = {
     userId: ctx.userId,
     userEmail: ctx.userEmail,
@@ -87,10 +106,10 @@ export async function runChat(deps: Deps, req: ChatRequest, ctx: RequestContext,
 
   const decision = await checkBudget(store, config, ctx.userId);
   if (decision.action === "block") {
-    emit({ content: blockedMessage(decision.reason ?? "the budget is used up") });
+    notice(blockedMessage(decision.reason ?? "the budget is used up"));
     emit({}, "stop");
     emitUsage(emptyUsage());
-    await store.recordUsage({ ...base, kind: "chat", ...emptyUsage(), costUsd: 0, status: "blocked", routeReason: decision.reason });
+    await store.recordUsage({ ...base, kind, ...emptyUsage(), costUsd: 0, status: "blocked", routeReason: decision.reason });
     return;
   }
 
@@ -132,10 +151,10 @@ export async function runChat(deps: Deps, req: ChatRequest, ctx: RequestContext,
   const list = candidates(models, config.models.tiers, tier, (m) => isAllowed(m) && !!providerFor(deps, m), explicit);
   if (list.length === 0) {
     const msg = "no model is available that you are allowed to use";
-    emit({ content: blockedMessage(msg) });
+    notice(blockedMessage(msg));
     emit({}, "stop");
     emitUsage(emptyUsage());
-    await store.recordUsage({ ...base, kind: "chat", tier, ...emptyUsage(), costUsd: 0, status: "blocked", routeReason: msg });
+    await store.recordUsage({ ...base, kind, tier, ...emptyUsage(), costUsd: 0, status: "blocked", routeReason: msg });
     return;
   }
 
@@ -151,15 +170,19 @@ export async function runChat(deps: Deps, req: ChatRequest, ctx: RequestContext,
     const provider = providerFor(deps, model)!;
     displayModel = model.id;
     let result: CallResult;
+    let streamedChars = 0;
     const onDelta = (d: Delta) => {
       switch (d.type) {
         case "text":
+          streamedChars += d.text.length;
           return emit({ content: d.text });
         case "reasoning":
+          streamedChars += d.text.length;
           return emit({ reasoning_content: d.text } as ChatChunk["choices"][number]["delta"]);
         case "tool_call_start":
           return emit({ tool_calls: [{ index: d.index, id: d.id, type: "function", function: { name: d.name, arguments: "" } }] });
         case "tool_call_args":
+          streamedChars += d.args.length;
           return emit({ tool_calls: [{ index: d.index, function: { arguments: d.args } }] });
       }
     };
@@ -167,9 +190,31 @@ export async function runChat(deps: Deps, req: ChatRequest, ctx: RequestContext,
       result = await provider.chat(req, { model, effort, maxTokens, signal: ctx.signal }, onDelta);
     } catch (err) {
       const message = err instanceof Error ? err.message : String(err);
+      if (ctx.signal?.aborted) {
+        // The member pressed stop (or closed the tab). The provider still bills what it generated,
+        // but sends no usage figures for a cut-off stream, so estimate them (about 4 characters a token).
+        const usage = {
+          ...emptyUsage(),
+          inputTokens: Math.ceil(JSON.stringify(req.messages).length / 4),
+          outputTokens: Math.ceil(streamedChars / 4),
+        };
+        await store.recordUsage({
+          ...base,
+          kind,
+          provider: model.provider,
+          model: model.id,
+          tier,
+          routeReason: `${reason}; stopped by the user, tokens estimated`,
+          ...usage,
+          costUsd: costUsd(model, usage),
+          status: "stopped",
+          latencyMs: Date.now() - started,
+        });
+        return;
+      }
       await store.recordUsage({
         ...base,
-        kind: "chat",
+        kind,
         provider: model.provider,
         model: model.id,
         tier,
@@ -180,15 +225,13 @@ export async function runChat(deps: Deps, req: ChatRequest, ctx: RequestContext,
         error: message.slice(0, 500),
         latencyMs: Date.now() - started,
       });
-      // The client went away: nobody is waiting for a fallback answer.
-      if (ctx.signal?.aborted) return;
       if (err instanceof RetryableProviderError) {
         errors.push(`${model.id}: ${message}`);
         deps.log?.warn({ model: model.id, err: message }, "provider failed, trying next");
         continue;
       }
       if (!sentRole) {
-        emit({ content: `⚠️ The model call failed (${model.id}): ${message}` });
+        notice(`⚠️ The model call failed (${model.id}): ${message}`);
         emit({}, "stop");
         emitUsage(emptyUsage());
         return;
@@ -200,7 +243,7 @@ export async function runChat(deps: Deps, req: ChatRequest, ctx: RequestContext,
     const priced = models.get(result.model) ?? model;
     await store.recordUsage({
       ...base,
-      kind: "chat",
+      kind,
       provider: model.provider,
       model: result.model,
       tier,
@@ -215,7 +258,7 @@ export async function runChat(deps: Deps, req: ChatRequest, ctx: RequestContext,
     return;
   }
 
-  emit({ content: `⚠️ No model could answer right now. Please try again in a minute. (${errors.join(" | ")})` });
+  notice(`⚠️ No model could answer right now. Please try again in a minute. (${errors.join(" | ")})`);
   emit({}, "stop");
   emitUsage(emptyUsage());
 }
