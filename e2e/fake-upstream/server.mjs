@@ -6,7 +6,8 @@
 //   [hard]      the classifier answers tier "hard" (otherwise "simple")
 //   [overload]  every Anthropic call answers 529 overloaded, so the gateway must fall back to Gemini
 //   [slow]      the answer streams slowly (about 3 s)
-// Every reply text is "FAKE <model>: <latest user text>".
+// Every reply text is "FAKE <model>: <latest user text>", preceded by a thought summary
+// "Fake thinking of <model>." (Claude: a thinking block; Gemini: <thought> tags in the content, when asked for).
 // GET /_log returns every request seen (path, model, stream, whether the client went away early).
 // POST /_reset clears the log.
 import http from "node:http";
@@ -102,13 +103,17 @@ async function anthropic(req, res, body, entry) {
       usage: { input_tokens: 1000, output_tokens: 1, cache_read_input_tokens: 200, cache_creation_input_tokens: 0 },
     },
   });
-  send("content_block_start", { index: 0, content_block: { type: "text", text: "" } });
+  send("content_block_start", { index: 0, content_block: { type: "thinking", thinking: "", signature: "" } });
+  send("content_block_delta", { index: 0, delta: { type: "thinking_delta", thinking: `Fake thinking of ${body.model}.` } });
+  send("content_block_delta", { index: 0, delta: { type: "signature_delta", signature: "fake-signature" } });
+  send("content_block_stop", { index: 0 });
+  send("content_block_start", { index: 1, content_block: { type: "text", text: "" } });
   for (const c of chunks(text)) {
     if (entry.aborted) return;
-    send("content_block_delta", { index: 0, delta: { type: "text_delta", text: c } });
+    send("content_block_delta", { index: 1, delta: { type: "text_delta", text: c } });
     await sleep(delay);
   }
-  send("content_block_stop", { index: 0 });
+  send("content_block_stop", { index: 1 });
   send("message_delta", { delta: { stop_reason: "end_turn", stop_sequence: null }, usage: { output_tokens: 500 } });
   send("message_stop", {});
   res.end();
@@ -132,7 +137,9 @@ async function openaiCompat(req, res, body, entry) {
   res.writeHead(200, { "content-type": "text/event-stream", "cache-control": "no-cache" });
   const send = (data) => res.write(`data: ${JSON.stringify(data)}\n\n`);
   send({ ...base, choices: [{ index: 0, delta: { role: "assistant", content: "" }, finish_reason: null }] });
-  for (const c of chunks(text)) {
+  entry.thoughts = body.extra_body?.google?.thinking_config?.include_thoughts === true;
+  const thought = entry.thoughts ? `<thought>Fake thinking of ${body.model}.</thought>` : "";
+  for (const c of chunks(thought + text)) {
     if (entry.aborted) return;
     send({ ...base, choices: [{ index: 0, delta: { content: c }, finish_reason: null }] });
     await sleep(delay);

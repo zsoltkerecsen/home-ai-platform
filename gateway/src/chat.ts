@@ -22,6 +22,8 @@ export interface RequestContext {
   userId: string;
   userEmail?: string;
   conversationId?: string;
+  /** LibreChat's id of the answer message (x-message-id). */
+  messageId?: string;
   signal?: AbortSignal;
 }
 
@@ -101,6 +103,7 @@ export async function runChat(deps: Deps, req: ChatRequest, ctx: RequestContext,
     userId: ctx.userId,
     userEmail: ctx.userEmail,
     conversationId: ctx.conversationId,
+    messageId: ctx.messageId,
     requestedModel: req.model,
   };
 

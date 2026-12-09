@@ -38,6 +38,8 @@ endpoints:
         x-user-id: '{{LIBRECHAT_USER_ID}}'
         x-user-email: '{{LIBRECHAT_USER_EMAIL}}'
         x-conversation-id: '{{LIBRECHAT_BODY_CONVERSATIONID}}'
+        # LibreChat's id of the answer message: the model and token line under each answer uses it.
+        x-message-id: '{{LIBRECHAT_BODY_MESSAGEID}}'
       models:
         default:
           - 'auto'

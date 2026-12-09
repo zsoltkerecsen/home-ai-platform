@@ -33,7 +33,7 @@ cleanup() {
 }
 trap cleanup EXIT
 
-${E2E_BUILD_CMD:-dc build gateway}
+${E2E_BUILD_CMD:-dc build gateway librechat}
 dc up -d --wait --wait-timeout 300
 
 # LibreChat has no healthcheck of its own: wait until it answers.

@@ -27,6 +27,15 @@ Cél: egy GCP-re telepíthető rendszer, amelyben a család meghívóval belép,
 - Az admin beszélgetés-megtekintésének naplózása még nincs kész (a tájékoztató már ezt ígéri, ezért ez a 2. kör első feladata).
 - A Gemini-árak harmadik féltől származó összesítésből vannak; élesítés előtt a Google árlapján ellenőrizendők.
 
+### Kiegészítés: saját LibreChat image (2026-12-09)
+
+A LibreChat a hivatalos image-re épülő saját image-ként fut (`librechat/`: patchek és saját fájlok, csak a felület épül újra). Ebben:
+
+- a modellválasztó a beviteli mező alatt, jobbra van, és mindig mutatja a modellt; Auto módban azt is, melyik modellt választotta az utolsó válaszhoz;
+- a felső sávban a hónapból még elérhető keret látszik (a tag és a család keretéből a szűkebb), keret felett figyelmeztetéssel;
+- minden válasz alatt: melyik modell írta, hány bemeneti és kimeneti token, mennyibe került; a gondolkodás alapból kinyitva látszik (Claude és Gemini);
+- az admin a felületről hív meg tagot (bal alsó menü, Invite a family member).
+
 ## 2. mérföldkő: a család saját funkciói (LibreChat fork)
 
 Itt kezdődik a fork-kód: a LibreChat forrása `librechat/` alá kerül, a saját módosítások külön mappákban.
