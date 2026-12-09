@@ -4,6 +4,8 @@ export interface UsageEvent {
   userId: string;
   userEmail?: string;
   conversationId?: string;
+  /** LibreChat's id of the answer message this call wrote (x-message-id). */
+  messageId?: string;
   /** chat: an answer; title: LibreChat naming a conversation; router: the Auto classifier. */
   kind: "chat" | "title" | "router";
   requestedModel: string;
@@ -51,6 +53,22 @@ export interface ModelUsageRow {
   costUsd: number;
 }
 
+/** One model call of a conversation, as the member's own usage view shows it. */
+export interface ConversationUsageRow {
+  messageId: string | null;
+  kind: string;
+  requestedModel: string;
+  model: string | null;
+  tier: string | null;
+  status: string;
+  inputTokens: number;
+  cacheReadTokens: number;
+  cacheWriteTokens: number;
+  outputTokens: number;
+  costUsd: number;
+  ts: string;
+}
+
 export interface Store {
   migrate(): Promise<void>;
   recordUsage(e: UsageEvent): Promise<void>;
@@ -65,6 +83,8 @@ export interface Store {
   usageByModel(tz: string, month: string): Promise<ModelUsageRow[]>;
   usageByDay(tz: string, month: string): Promise<Array<{ day: string; costUsd: number; calls: number }>>;
   events(tz: string, month: string): Promise<Record<string, unknown>[]>;
+  /** The member's own chat calls in one conversation, oldest first. */
+  conversationUsage(userId: string, conversationId: string): Promise<ConversationUsageRow[]>;
   close(): Promise<void>;
 }
 
@@ -106,6 +126,8 @@ const MIGRATIONS = [
      value JSONB NOT NULL,
      updated_at TIMESTAMPTZ NOT NULL DEFAULT now()
    )`,
+  `ALTER TABLE usage_events ADD COLUMN IF NOT EXISTS message_id TEXT`,
+  `CREATE INDEX IF NOT EXISTS usage_events_user_convo_idx ON usage_events (user_id, conversation_id)`,
 ];
 
 /** SQL for "the month `$month` (YYYY-MM) in time zone `$tz`" as a [start, end) range on ts. */
@@ -127,8 +149,8 @@ export class PgStore implements Store {
     await this.pool.query(
       `INSERT INTO usage_events (user_id, user_email, conversation_id, kind, requested_model, provider, model, tier,
          route_reason, input_tokens, cache_read_tokens, cache_write_tokens, output_tokens, cost_usd, cache_hit,
-         status, error, latency_ms)
-       VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17,$18)`,
+         status, error, latency_ms, message_id)
+       VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17,$18,$19)`,
       [
         e.userId,
         e.userEmail ?? null,
@@ -148,6 +170,7 @@ export class PgStore implements Store {
         e.status,
         e.error ?? null,
         e.latencyMs ?? null,
+        e.messageId ?? null,
       ],
     );
   }
@@ -255,13 +278,36 @@ export class PgStore implements Store {
   async events(tz: string, month: string) {
     const r = await this.pool.query(
       `SELECT id, to_char(ts AT TIME ZONE $1, 'YYYY-MM-DD"T"HH24:MI:SS') AS local_time, user_id, user_email,
-         conversation_id, kind, requested_model, provider, model, tier, route_reason, input_tokens,
+         conversation_id, message_id, kind, requested_model, provider, model, tier, route_reason, input_tokens,
          cache_read_tokens, cache_write_tokens, output_tokens, cost_usd::float8 AS cost_usd, cache_hit, status,
          error, latency_ms
        FROM usage_events WHERE ${MONTH_RANGE} ORDER BY ts`,
       [tz, month],
     );
     return r.rows;
+  }
+
+  async conversationUsage(userId: string, conversationId: string) {
+    const r = await this.pool.query(
+      `SELECT message_id, kind, requested_model, model, tier, status, input_tokens, cache_read_tokens,
+         cache_write_tokens, output_tokens, cost_usd::float8 AS cost_usd, ts
+       FROM usage_events WHERE user_id = $1 AND conversation_id = $2 AND kind = 'chat' ORDER BY ts, id`,
+      [userId, conversationId],
+    );
+    return r.rows.map((x) => ({
+      messageId: x.message_id,
+      kind: x.kind,
+      requestedModel: x.requested_model,
+      model: x.model,
+      tier: x.tier,
+      status: x.status,
+      inputTokens: x.input_tokens,
+      cacheReadTokens: x.cache_read_tokens,
+      cacheWriteTokens: x.cache_write_tokens,
+      outputTokens: x.output_tokens,
+      costUsd: x.cost_usd,
+      ts: new Date(x.ts).toISOString(),
+    }));
   }
 
   async close() {

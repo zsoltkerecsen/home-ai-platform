@@ -116,10 +116,12 @@ A szolgáltatói kulcsok szándékosan `GATEWAY_` előtagot kapnak: így csak a 
 
 ```bash
 ./scripts/create-admin.sh <email> "<Név>" <felhasználónév>   # az első fiók automatikusan admin
-./scripts/invite.sh anna@example.com                          # meghívó link, 72 óráig érvényes
+./scripts/invite.sh anna@example.com                          # meghívó link, 7 napig érvényes
 ```
 
-E-mail szolgáltatás nélkül az `invite.sh` kiírja a linket, ezt kell elküldeni a tagnak. Ha a `.env`-ben be van állítva e-mail (pl. Gmail alkalmazásjelszóval), a LibreChat maga küldi a meghívót.
+A legegyszerűbb a felületről: az admin a bal alsó sarokban a saját nevére kattint, majd **Invite a family member**, beírja a tag e-mail címét, és a kapott linket elküldi neki (másolás gomb). A link abból a címből készül, amelyen az admin éppen a Home AI-t nyitja meg, így ideiglenes tunnel-címmel és saját domainnel is működik; ha a cím közben megváltozik, új linket kell kérni. A link egyszer használható, csak arra az e-mail címre, 7 napig.
+
+Parancssorból: e-mail szolgáltatás nélkül az `invite.sh` kiírja a linket (a `.env` `DOMAIN_CLIENT` címével), ezt kell elküldeni a tagnak. Ha a `.env`-ben be van állítva e-mail (pl. Gmail alkalmazásjelszóval), a LibreChat maga küldi a meghívót.
 
 ## 6. Használat és keretek (admin)
 
@@ -150,4 +152,6 @@ git pull
 docker compose --profile tunnel up -d --build
 ```
 
-A LibreChat verziója a `docker-compose.yml`-ben rögzített; új verzióra váltás előtt a kiadási jegyzetet és a `librechat.yaml` `version` mezőjét kell ellenőrizni.
+A LibreChat a gépen épül: a hivatalos v0.8.9 image-re kerülnek rá a Home AI módosításai (`librechat/Dockerfile`, részletek a [librechat/README.md](../librechat/README.md)-ben). Az első építés 3–5 perc, és kb. 3 GB memóriát kér; a 4 GB-os gépen a swap miatt is lassabb lehet. Ha az építés „Killed” hibával leáll, előtte állítsd le a LibreChatet: `docker compose stop librechat`, majd újra `docker compose --profile tunnel up -d --build`.
+
+A LibreChat verziója a `librechat/Dockerfile`-ban rögzített (`LIBRECHAT_IMAGE`); új verzióra váltás előtt a kiadási jegyzetet és a `librechat.yaml` `version` mezőjét kell ellenőrizni, és a patcheknek az új forráson is illeszkedniük kell.

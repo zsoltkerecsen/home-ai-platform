@@ -1,0 +1,299 @@
+diff --git a/api/server/index.js b/api/server/index.js
+index e389450..b7daa75 100644
+--- a/api/server/index.js
++++ b/api/server/index.js
+@@ -502,6 +502,8 @@ const startServer = async () => {
+   app.use('/api/permissions', routes.accessPermissions);
+ 
+   app.use('/api/tags', routes.tags);
++  /* Home AI: the member's budget and usage from the gateway, family invites. */
++  app.use('/api/homeai', require('./routes/homeai'));
+   app.use('/api/mcp', routes.mcp);
+   app.use('/api/rum', routes.rum);
+ 
+diff --git a/client/src/components/Chat/Header.tsx b/client/src/components/Chat/Header.tsx
+index 69484fd..de8d6a9 100644
+--- a/client/src/components/Chat/Header.tsx
++++ b/client/src/components/Chat/Header.tsx
+@@ -12,7 +12,7 @@ import {
+ import { OpenSidebar, PresetsMenu, NewChat, HeaderMenu } from './Menus';
+ import { TemporaryChat, TemporaryChatIndicator } from './TemporaryChat';
+ import useDrawerViewport from '~/hooks/Nav/useDrawerViewport';
+-import ModelSelector from './Menus/Endpoints/ModelSelector';
++import { BudgetIndicator } from '~/components/HomeAi';
+ import { BackgroundTasksButton } from './BackgroundTasks';
+ import { isCodeConversation } from './PullRequest/code';
+ import { TraceButton, useTraceControl } from './Trace';
+@@ -114,7 +114,8 @@ function Header({
+         {parentConversationId != null && (
+           <SubagentThreadLink threadId={parentConversationId} labelClassName="hidden lg:inline" />
+         )}
+-        {!readOnly && <ModelSelector startupConfig={startupConfig} />}
++        {/* Home AI: the model is picked under the message box; the top bar shows the budget. */}
++        {!readOnly && <BudgetIndicator />}
+         {!readOnly && interfaceConfig.presets === true && interfaceConfig.modelSelect === true && (
+           <PresetsMenu />
+         )}
+diff --git a/client/src/components/Chat/Input/Composer/Bar.tsx b/client/src/components/Chat/Input/Composer/Bar.tsx
+index 9236c3c..d9ac13e 100644
+--- a/client/src/components/Chat/Input/Composer/Bar.tsx
++++ b/client/src/components/Chat/Input/Composer/Bar.tsx
+@@ -13,6 +13,8 @@ import MCPConfigDialog from '~/components/MCP/MCPConfigDialog';
+ import useToolFavorites from '~/hooks/Input/useToolFavorites';
+ import useChipPacking from '~/hooks/Input/useChipPacking';
+ import { useBadgeRowContext } from '~/Providers';
++import ModelSelector from '~/components/Chat/Menus/Endpoints/ModelSelector';
++import { useGetStartupConfig } from '~/data-provider';
+ import TokenUsage from '../TokenUsage';
+ import { useLocalize } from '~/hooks';
+ import Thinking from './Thinking';
+@@ -74,6 +76,11 @@ export function projectBarEntries(entries: PaletteEntry[]): PaletteEntry[] {
+   return entries.filter((entry) => entry.section !== 'skill' && (entry.active || entry.pinned));
+ }
+ 
++function ComposerModelSelector() {
++  const { data: startupConfig } = useGetStartupConfig();
++  return <ModelSelector startupConfig={startupConfig} variant="composer" />;
++}
++
+ interface RoundButtonProps {
+   label: string;
+   onClick: () => void;
+@@ -461,6 +468,8 @@ function Bar({
+                   : 'translate-y-0 opacity-100',
+               )}
+             >
++              {/* Home AI: the model picker sits here, as in claude.ai, and always names the model. */}
++              {index === 0 && <ComposerModelSelector />}
+               <Thinking
+                 index={index}
+                 disabled={disabled}
+diff --git a/client/src/components/Chat/Menus/Endpoints/CustomMenu.tsx b/client/src/components/Chat/Menus/Endpoints/CustomMenu.tsx
+index dfade4c..bf2ec8c 100644
+--- a/client/src/components/Chat/Menus/Endpoints/CustomMenu.tsx
++++ b/client/src/components/Chat/Menus/Endpoints/CustomMenu.tsx
+@@ -14,6 +14,8 @@ export interface CustomMenuProps extends Ariakit.MenuButtonProps<'div'> {
+   trigger?: Ariakit.MenuButtonProps['render'];
+   defaultOpen?: boolean;
+   onOpenChange?: (open: boolean) => void;
++  /** Where a root menu opens; by default below the trigger, toward the inline start. */
++  placement?: Ariakit.MenuStoreProps['placement'];
+ }
+ 
+ export const CustomMenu = React.forwardRef<HTMLDivElement, CustomMenuProps>(function CustomMenu(
+@@ -29,6 +31,7 @@ export const CustomMenu = React.forwardRef<HTMLDivElement, CustomMenuProps>(func
+     trigger,
+     defaultOpen,
+     onOpenChange,
++    placement,
+     ...props
+   },
+   ref,
+@@ -41,7 +44,7 @@ export const CustomMenu = React.forwardRef<HTMLDivElement, CustomMenuProps>(func
+ 
+   const menuStore = Ariakit.useMenuStore({
+     showTimeout: 100,
+-    placement: inlineSide(direction, parent ? 'end' : 'start'),
++    placement: parent || placement == null ? inlineSide(direction, parent ? 'end' : 'start') : placement,
+     defaultOpen: defaultOpen,
+     setOpen: onOpenChange,
+   });
+diff --git a/client/src/components/Chat/Menus/Endpoints/ModelSelector.tsx b/client/src/components/Chat/Menus/Endpoints/ModelSelector.tsx
+index e643c8e..2641b6e 100644
+--- a/client/src/components/Chat/Menus/Endpoints/ModelSelector.tsx
++++ b/client/src/components/Chat/Menus/Endpoints/ModelSelector.tsx
+@@ -15,7 +15,13 @@ import { activateCatalog } from '~/hooks/useCatalogWarmup';
+ import { CustomMenu as Menu } from './CustomMenu';
+ import { isModelSelectorShown } from './shown';
+ import DialogManager from './DialogManager';
++import { useLastAnswerModel } from '~/components/HomeAi';
++import { useChatContext } from '~/Providers';
+ import { useLocalize } from '~/hooks';
++import { cn } from '~/utils';
++
++/** header: the original top-bar button. composer: Home AI's compact picker under the message box. */
++type SelectorVariant = 'header' | 'composer';
+ 
+ function activateSelectorCatalogs(open: boolean) {
+   if (!open) return;
+@@ -24,8 +30,11 @@ function activateSelectorCatalogs(open: boolean) {
+   activateCatalog('assistants');
+ }
+ 
+-function ModelSelectorContent() {
++function ModelSelectorContent({ variant = 'header' }: { variant?: SelectorVariant }) {
+   const localize = useLocalize();
++  const { conversation } = useChatContext();
++  /** What Auto actually picked for the last answer in this chat. */
++  const lastModel = useLastAnswerModel(conversation?.conversationId);
+   const modelSelectorHint = useShortcutHint('openModelSelector', localize('com_ui_select_model'));
+   const modelSelectorAriaKey = useShortcutAriaKey('openModelSelector');
+ 
+@@ -79,7 +88,12 @@ function ModelSelectorContent() {
+         <button
+           data-testid="model-selector-button"
+           aria-keyshortcuts={modelSelectorAriaKey}
+-          className="border-border-light bg-presentation text-text-primary hover:bg-surface-active-alt rounded-theme-control flex h-9 max-w-full items-center gap-2 border px-3 py-2 text-sm"
++          className={cn(
++            'text-text-primary flex max-w-full items-center gap-2 text-sm',
++            variant === 'composer'
++              ? 'hover:bg-surface-hover h-8 rounded-lg px-2'
++              : 'border-border-light bg-presentation hover:bg-surface-active-alt rounded-theme-control h-9 border px-3 py-2',
++          )}
+           aria-label={localize('com_ui_select_model')}
+         >
+           {selectedIcon && React.isValidElement(selectedIcon) && (
+@@ -87,15 +101,30 @@ function ModelSelectorContent() {
+               {selectedIcon}
+             </div>
+           )}
+-          <span className="truncate text-start">{selectedDisplayValue}</span>
++          <span className="truncate text-start">
++            {selectedDisplayValue}
++            {selectedValues.modelSpec === 'auto' && lastModel != null && (
++              <span className="text-text-secondary" data-testid="model-selector-actual">
++                {' · '}
++                {lastModel}
++              </span>
++            )}
++          </span>
+         </button>
+       }
+     />
+   );
+ 
+   return (
+-    <div className="relative flex max-w-[60vw] min-w-0 flex-col items-center gap-2 sm:max-w-xs">
++    <div
++      className={cn(
++        'relative flex min-w-0 flex-col items-center gap-2',
++        variant === 'composer' ? 'max-w-[45vw] sm:max-w-[18rem]' : 'max-w-[60vw] sm:max-w-xs',
++      )}
++    >
+       <Menu
++        placement={variant === 'composer' ? 'top-end' : undefined}
++        className={variant === 'composer' ? 'border-0 bg-transparent' : undefined}
+         onOpenChange={activateSelectorCatalogs}
+         values={selectedValues}
+         onValuesChange={(values: Record<string, any>) => {
+@@ -136,7 +165,10 @@ function ModelSelectorContent() {
+   );
+ }
+ 
+-export default function ModelSelector({ startupConfig }: ModelSelectorProps) {
++export default function ModelSelector({
++  startupConfig,
++  variant,
++}: ModelSelectorProps & { variant?: SelectorVariant }) {
+   if (!isModelSelectorShown(startupConfig)) {
+     return null;
+   }
+@@ -144,7 +176,7 @@ export default function ModelSelector({ startupConfig }: ModelSelectorProps) {
+   return (
+     <ModelSelectorChatProvider>
+       <ModelSelectorProvider startupConfig={startupConfig}>
+-        <ModelSelectorContent />
++        <ModelSelectorContent variant={variant} />
+       </ModelSelectorProvider>
+     </ModelSelectorChatProvider>
+   );
+diff --git a/client/src/components/Chat/Messages/Content/register.tsx b/client/src/components/Chat/Messages/Content/register.tsx
+index 521cfab..3ea6f93 100644
+--- a/client/src/components/Chat/Messages/Content/register.tsx
++++ b/client/src/components/Chat/Messages/Content/register.tsx
+@@ -1,16 +1,23 @@
+ import { setAppContentParts } from './Parts/slots';
+ import ContentParts from './ContentParts';
++import { AnswerInfo } from '~/components/HomeAi';
+ 
+ /** Fills the parts host's content slot with the app's renderer. Omitted row fields take an
+  *  assistant reply's defaults: not the user's, the last row, latest while it is submitting. */
+ setAppContentParts(
+   ({ isCreatedByUser = false, isLast = true, isLatestMessage, isSubmitting, ...props }) => (
+-    <ContentParts
+-      {...props}
+-      isCreatedByUser={isCreatedByUser}
+-      isLast={isLast}
+-      isSubmitting={isSubmitting}
+-      isLatestMessage={isLatestMessage ?? isSubmitting}
+-    />
++    <>
++      <ContentParts
++        {...props}
++        isCreatedByUser={isCreatedByUser}
++        isLast={isLast}
++        isSubmitting={isSubmitting}
++        isLatestMessage={isLatestMessage ?? isSubmitting}
++      />
++      {/* Home AI: the model that answered and the tokens it used, from the gateway's log. */}
++      {!isCreatedByUser && (
++        <AnswerInfo messageId={props.messageId} conversationId={props.conversationId} />
++      )}
++    </>
+   ),
+ );
+diff --git a/client/src/components/Nav/AccountSettings.tsx b/client/src/components/Nav/AccountSettings.tsx
+index 8907a15..27144de 100644
+--- a/client/src/components/Nav/AccountSettings.tsx
++++ b/client/src/components/Nav/AccountSettings.tsx
+@@ -13,7 +13,10 @@ import {
+   LogOut,
+   Scale,
+   ShieldCheck,
++  UserPlus,
+ } from 'lucide-react';
++import { SystemRoles } from 'librechat-data-provider';
++import { InviteDialog } from '~/components/HomeAi';
+ import { ArchivedChatsModal } from '~/components/Nav/SettingsTabs/General/ArchivedChatsModal';
+ import { filesDialogTriggerAtom, showFilesDialogAtom } from '~/store/filesDialog';
+ import useDirection, { inlineSide } from '~/hooks/Nav/useDirection';
+@@ -108,6 +111,7 @@ function AccountSettings({ collapsed = false }: { collapsed?: boolean }) {
+   const setFilesDialogTrigger = useSetAtom(filesDialogTriggerAtom);
+   const setShowShortcutsDialog = useSetRecoilState(store.showShortcutsDialog);
+   const [showArchived, setShowArchived] = useState(false);
++  const [showInvite, setShowInvite] = useState(false);
+   const accountSettingsButtonRef = useRef<HTMLButtonElement>(null);
+   /** The collapsed rail opens the menu beside it, toward the content. */
+   const railSide = inlineSide(useDirection(), 'end');
+@@ -182,12 +186,28 @@ function AccountSettings({ collapsed = false }: { collapsed?: boolean }) {
+           <GearIcon className="icon-md" aria-hidden="true" />
+           {localize('com_nav_settings')}
+         </Menu.MenuItem>
++        {/* Home AI: the family admin invites new members from here. */}
++        {user?.role === SystemRoles.ADMIN && (
++          <Menu.MenuItem
++            onClick={() => setShowInvite(true)}
++            className="select-item text-sm"
++            data-testid="nav-invite"
++          >
++            <UserPlus className="icon-md" aria-hidden="true" />
++            Invite a family member
++          </Menu.MenuItem>
++        )}
+         <Menu.MenuSeparator className="bg-surface-hover -mx-1 my-1 h-px border-0" />
+         <Menu.MenuItem onClick={() => logout()} className="select-item text-sm">
+           <LogOut className="icon-md" aria-hidden="true" />
+           {localize('com_nav_log_out')}
+         </Menu.MenuItem>
+       </Menu.Menu>
++      <InviteDialog
++        open={showInvite}
++        onOpenChange={setShowInvite}
++        triggerRef={accountSettingsButtonRef}
++      />
+       {showArchived && (
+         <ArchivedChatsModal
+           open={showArchived}
+diff --git a/client/src/store/showThinking.ts b/client/src/store/showThinking.ts
+index 313d6d1..0ff78c7 100644
+--- a/client/src/store/showThinking.ts
++++ b/client/src/store/showThinking.ts
+@@ -1,6 +1,7 @@
+ import { createStorageAtom } from './jotai-utils';
+ 
+-const DEFAULT_SHOW_THINKING = false;
++/** Home AI: the family sees the model's thinking by default. */
++const DEFAULT_SHOW_THINKING = true;
+ 
+ /**
+  * This atom controls whether AI reasoning/thinking content is expanded by default.

@@ -7,7 +7,10 @@ name: home-ai
 
 services:
   librechat:
-    image: docker.io/librechat/librechat:v0.8.9
+    # LibreChat v0.8.9 with Home AI's changes (librechat/Dockerfile): model picker under the
+    # message box, budget in the top bar, model and tokens under every answer, family invites.
+    build: ./librechat
+    image: home-ai/librechat:local
     restart: unless-stopped
     depends_on:
       mongodb:

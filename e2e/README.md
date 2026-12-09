@@ -16,4 +16,10 @@ ezért éles gépen ne futtasd. A GitHubon minden PR-nál lefut (`.github/workfl
 
 A hamis API viselkedését az üzenetbe írt jelölők vezérlik: `[hard]` (a router nehéz feladatnak látja),
 `[overload]` (a Claude 529-cel válaszol, a Geminire kell átállni), `[slow]` (lassan jön a válasz,
-leállítható). Minden válasz `FAKE <modell>: <kérdés>`, így a teszt látja, melyik modell válaszolt.
+leállítható). Minden válasz `FAKE <modell>: <kérdés>`, így a teszt látja, melyik modell válaszolt; előtte
+„Fake thinking of <modell>.” gondolkodás jön (Claude: thinking blokk, Gemini: `<thought>` címke).
+
+A `tests/chat.spec.ts` a gateway útját nézi (Auto, tartalék, keret, napló), a `tests/ui.spec.ts` a Home AI
+saját felületét (modellválasztó a beviteli mező alatt, keret a felső sávban, gondolkodás, modell és tokenek a
+válaszok alatt, meghívás), és mindig összeveti a gateway naplójával. A `run.sh` a gatewayt és a saját
+LibreChat image-et is felépíti.

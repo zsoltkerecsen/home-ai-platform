@@ -1,6 +1,7 @@
 import Fastify, { type FastifyInstance, type FastifyRequest } from "fastify";
 import { registerAdmin } from "./admin.js";
 import { bearer, safeEqual } from "./auth.js";
+import { budgetStatus } from "./budget.js";
 import { AUTO_MODEL, collectCompletion, runChat, type Deps } from "./chat.js";
 import type { ChatChunk, ChatRequest } from "./providers/types.js";
 
@@ -35,6 +36,24 @@ export function buildServer(deps: Deps): FastifyInstance {
       };
     });
 
+    // The member's own view (LibreChat asks on the member's behalf, with their id in x-user-id).
+    api.get("/v1/me/budget", async (req, reply) => {
+      const userId = header(req, "x-user-id");
+      if (!userId) return reply.code(400).send({ error: { message: "x-user-id header is required" } });
+      return budgetStatus(deps.store, deps.config, userId);
+    });
+
+    api.get("/v1/me/usage", async (req, reply) => {
+      const userId = header(req, "x-user-id");
+      const conversationId = (req.query as { conversationId?: string }).conversationId;
+      if (!userId || !conversationId) {
+        return reply.code(400).send({ error: { message: "x-user-id header and conversationId are required" } });
+      }
+      const models = new Map(deps.config.models.models.map((m) => [m.id, m.label ?? m.id]));
+      const rows = await deps.store.conversationUsage(userId, conversationId);
+      return { calls: rows.map((r) => ({ ...r, modelLabel: r.model ? (models.get(r.model) ?? r.model) : null })) };
+    });
+
     api.post("/v1/chat/completions", async (req, reply) => {
       const body = req.body as ChatRequest;
       if (!body || typeof body.model !== "string" || !Array.isArray(body.messages)) {
@@ -54,6 +73,7 @@ export function buildServer(deps: Deps): FastifyInstance {
         userId,
         userEmail: header(req, "x-user-email"),
         conversationId: header(req, "x-conversation-id"),
+        messageId: header(req, "x-message-id"),
         signal: abort.signal,
       };
 

@@ -41,6 +41,24 @@ export class MemoryStore implements Store {
   async events() {
     return [];
   }
+  async conversationUsage(userId: string, conversationId: string) {
+    return this.events_
+      .filter((e) => e.userId === userId && e.conversationId === conversationId && e.kind === "chat")
+      .map((e) => ({
+        messageId: e.messageId ?? null,
+        kind: e.kind,
+        requestedModel: e.requestedModel,
+        model: e.model ?? null,
+        tier: e.tier ?? null,
+        status: e.status,
+        inputTokens: e.inputTokens,
+        cacheReadTokens: e.cacheReadTokens,
+        cacheWriteTokens: e.cacheWriteTokens,
+        outputTokens: e.outputTokens,
+        costUsd: e.costUsd,
+        ts: new Date().toISOString(),
+      }));
+  }
   async close() {}
 }
 

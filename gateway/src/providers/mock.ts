@@ -14,6 +14,7 @@ export class MockProvider implements Provider {
     const text = typeof last?.content === "string" ? last.content : JSON.stringify(last?.content ?? "");
     if (text.includes("[fail]")) throw new RetryableProviderError("mock overloaded", 529);
     const answer = `(${opts.model.id}, ${opts.effort}) You asked: ${text}`;
+    onDelta({ type: "reasoning", text: `The member asked something; answering with ${opts.model.id}.` });
     for (const piece of answer.match(/.{1,12}/gs) ?? []) onDelta({ type: "text", text: piece });
     const inputChars = msgs.reduce((n, m) => n + JSON.stringify(m.content ?? "").length, 0);
     return {

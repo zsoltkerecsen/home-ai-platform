@@ -15,7 +15,7 @@ Privát, csak meghívott családtagok által elérhető, claude.ai-hoz hasonló 
 | Mappa | Tartalom |
 | --- | --- |
 | `docker-compose.yml`, `.env.example` | A teljes rendszer egy gépen |
-| `librechat/` | LibreChat konfiguráció (v0.8.9); a 2. mérföldkőtől itt lesz a fork kódja is |
+| `librechat/` | LibreChat konfiguráció (v0.8.9) és a Home AI saját módosításai a felületen (patchek, saját image) |
 | `gateway/` | Home AI gateway: Auto modellválasztás, tartalék szolgáltató, keretek, használati napló, admin oldal |
 | `scripts/` | Titkok, első admin, meghívó, mentés, GCP-gép |
 | `deploy/` | Adatbázis-inicializálás |
