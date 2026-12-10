@@ -21,5 +21,5 @@ leállítható). Minden válasz `FAKE <modell>: <kérdés>`, így a teszt látja
 
 A `tests/chat.spec.ts` a gateway útját nézi (Auto, tartalék, keret, napló), a `tests/ui.spec.ts` a Home AI
 saját felületét (modellválasztó a beviteli mező alatt, keret a felső sávban, gondolkodás, modell és tokenek a
-válaszok alatt, meghívás), és mindig összeveti a gateway naplójával. A `run.sh` a gatewayt és a saját
+válaszok alatt, meghívás), és mindig összeveti a gateway naplójával. A `tests/session.spec.ts` a kiléptetést nézi (munkameneti sütik, 10 perc tétlenség a Playwright álórájával, visszaállított régi munkamenet). A `run.sh` a gatewayt és a saját
 LibreChat image-et is felépíti.

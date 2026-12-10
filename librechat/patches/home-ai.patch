@@ -1,8 +1,17 @@
 diff --git a/api/server/index.js b/api/server/index.js
-index e389450..b7daa75 100644
+index e389450..6a41aeb 100644
 --- a/api/server/index.js
 +++ b/api/server/index.js
-@@ -502,6 +502,8 @@ const startServer = async () => {
+@@ -409,6 +409,8 @@ const startServer = async () => {
+   app.use(createRequestSanitizer(mongoSanitize));
+   app.use(cors());
+   app.use(cookieParser());
++  /* Home AI: sign-in cookies end when the browser closes. */
++  app.use(require('./middleware/homeaiSessionCookies'));
+ 
+   if (!isEnabled(DISABLE_COMPRESSION)) {
+     app.use(compression());
+@@ -502,6 +504,8 @@ const startServer = async () => {
    app.use('/api/permissions', routes.accessPermissions);
  
    app.use('/api/tags', routes.tags);
@@ -284,6 +293,27 @@ index 8907a15..27144de 100644
        {showArchived && (
          <ArchivedChatsModal
            open={showArchived}
+diff --git a/client/src/hooks/AuthContext.tsx b/client/src/hooks/AuthContext.tsx
+index e794697..6414b29 100644
+--- a/client/src/hooks/AuthContext.tsx
++++ b/client/src/hooks/AuthContext.tsx
+@@ -49,6 +49,7 @@ import {
+ import { resetChatFilterSessionAtom } from '~/components/Conversations/chatFilters';
+ import { TAuthConfig, TUserContext, TAuthContext, TResError } from '~/common';
+ import { resetFacetsAtom } from '~/components/Conversations/facets';
++import IdleLogout from '~/components/HomeAi/IdleLogout';
+ import useTimeout from './useTimeout';
+ import store from '~/store';
+ 
+@@ -522,6 +523,8 @@ const AuthContextProvider = ({
+     <AuthContext.Provider value={memoedValue}>
+       {/* Query subscriptions commit child-first; enqueue permissions before descendant discovery. */}
+       <RoleQueryPriority isAuthenticated={isAuthenticated} userRoleName={userRoleName} />
++      {/* Home AI: sign out after a stretch without activity. */}
++      <IdleLogout isAuthenticated={isAuthenticated} logout={logout} />
+       {children}
+     </AuthContext.Provider>
+   );
 diff --git a/client/src/store/showThinking.ts b/client/src/store/showThinking.ts
 index 313d6d1..0ff78c7 100644
 --- a/client/src/store/showThinking.ts

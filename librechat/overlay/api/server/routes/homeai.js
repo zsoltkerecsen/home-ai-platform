@@ -31,6 +31,13 @@ async function askGateway(path, userId) {
 
 router.use(requireJwtAuth);
 
+/** How long a member may be idle before the browser signs them out (IDLE_LOGOUT_MINUTES, 0 = never). */
+router.get('/session', (_req, res) => {
+  const raw = process.env.IDLE_LOGOUT_MINUTES;
+  const minutes = raw == null || raw.trim() === '' ? 10 : Number(raw);
+  res.json({ idleMinutes: Number.isFinite(minutes) && minutes > 0 ? minutes : 0 });
+});
+
 router.get('/budget', async (req, res) => {
   try {
     res.json(await askGateway('/v1/me/budget', req.user.id));

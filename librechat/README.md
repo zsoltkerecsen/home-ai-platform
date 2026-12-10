@@ -18,6 +18,7 @@ image már tartalmazza a teljes forrást, erre kerülnek rá a módosítások, m
 - **Modell és tokenek minden válasz alatt** (`Content/register.tsx`, `HomeAi/AnswerInfo.tsx`): a gateway naplójából, a válasz üzenet azonosítója alapján (`x-message-id` fejléc).
 - **Gondolkodás alapból kinyitva** (`store/showThinking.ts`); a beállításokban kikapcsolható.
 - **Meghívás a felületről** (`Nav/AccountSettings.tsx`, `HomeAi/InviteDialog.tsx`, `routes/homeai.js`): csak adminnak; a link a böngésző aktuális címéből készül.
+- **Kiléptetés böngészőbezáráskor és tétlenségkor** (`hooks/AuthContext.tsx`, `HomeAi/IdleLogout.tsx`, `api/server/index.js`, `middleware/homeaiSessionCookies.js`): a belépési sütik (`refreshToken`, `token_provider`, `session_hint`) lejárati dátum nélküliek, így a böngésző bezárásakor elvesznek; a felület `IDLE_LOGOUT_MINUTES` (alapból 10) perc kattintás, gépelés, görgetés és egérmozgás nélkül kiléptet. Az utolsó aktivitás ideje a localStorage-ben van, így a fülek közösen számolnak, és ha a böngésző visszaállítja a régi munkamenetet, a régi idő miatt azonnal kiléptet.
 - **`/api/homeai` szerver útvonal** (`api/server/index.js`, `routes/homeai.js`): a tag saját keretét és használatát kérdezi le a gatewaytől (`/v1/me/budget`, `/v1/me/usage`) a `GATEWAY_API_KEY`-jel, a bejelentkezett tag azonosítójával; a böngésző a gatewayt közvetlenül nem éri el.
 
 ## A patch módosítása
