@@ -33,7 +33,7 @@ A gép a `main` egy adott commitján áll (detached HEAD). A gépen kézzel mód
 
 ## Egyszeri beállítás
 
-A deploy addig kimarad, amíg az alábbiak nincsenek kész; a ci addig is fut.
+Amíg az alábbiak nincsenek kész, a deploy hibával leáll, és kiírja, mi hiányzik; a gépen nem változik semmi. A két érték lehet repó- vagy környezeti változó (Variables), vagy azonos nevű Secret is.
 
 ### 1. GCP (Cloud Shellben, egyben bemásolható)
 
