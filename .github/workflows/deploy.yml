@@ -5,8 +5,8 @@ name: deploy
 # OS Login and an SSH key that expires after 30 minutes. On the VM, scripts/deploy/vm-deploy.sh
 # switches to the new version, checks it, and rolls back by itself if the check fails.
 #
-# Until the GCP side is set up (docs/ci-cd.md) and the GCP_WIF_PROVIDER and GCP_DEPLOY_SA
-# repository variables exist, the job is skipped.
+# GCP_WIF_PROVIDER and GCP_DEPLOY_SA (docs/ci-cd.md) are read from repository or environment
+# variables, or from secrets of the same name, whichever is set.
 on:
   workflow_run:
     workflows: [ci]
@@ -28,7 +28,6 @@ permissions:
 jobs:
   deploy:
     if: >-
-      vars.GCP_WIF_PROVIDER != '' && vars.GCP_DEPLOY_SA != '' &&
       (github.event_name == 'workflow_dispatch' ||
        (github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.event == 'push'))
     runs-on: ubuntu-latest
@@ -53,10 +52,24 @@ jobs:
           [[ "$sha" =~ ^[0-9a-f]{40}$ ]] || { echo "::error::Give the full 40-character commit id"; exit 1; }
           echo "sha=$sha" >> "$GITHUB_OUTPUT"
           echo "Deploying \`$sha\`" >> "$GITHUB_STEP_SUMMARY"
+      - name: Check the deploy settings
+        env:
+          WIF: ${{ vars.GCP_WIF_PROVIDER || secrets.GCP_WIF_PROVIDER }}
+          SA: ${{ vars.GCP_DEPLOY_SA || secrets.GCP_DEPLOY_SA }}
+        run: |
+          missing=()
+          [[ -n "$WIF" ]] || missing+=(GCP_WIF_PROVIDER)
+          [[ -n "$SA" ]] || missing+=(GCP_DEPLOY_SA)
+          if (( ${#missing[@]} )); then
+            echo "::error::Not set: ${missing[*]}. Add them under Settings > Secrets and variables > Actions (see docs/ci-cd.md)."
+            exit 1
+          fi
+          [[ "$WIF" == projects/*/locations/global/workloadIdentityPools/*/providers/* ]] || {
+            echo "::error::GCP_WIF_PROVIDER should look like projects/<number>/locations/global/workloadIdentityPools/github/providers/home-ai-platform"; exit 1; }
       - uses: google-github-actions/auth@v3
         with:
-          workload_identity_provider: ${{ vars.GCP_WIF_PROVIDER }}
-          service_account: ${{ vars.GCP_DEPLOY_SA }}
+          workload_identity_provider: ${{ vars.GCP_WIF_PROVIDER || secrets.GCP_WIF_PROVIDER }}
+          service_account: ${{ vars.GCP_DEPLOY_SA || secrets.GCP_DEPLOY_SA }}
       - uses: google-github-actions/setup-gcloud@v3
       - name: Connect to the VM
         run: |
