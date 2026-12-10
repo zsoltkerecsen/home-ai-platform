@@ -14,6 +14,11 @@ services:
       timeout: 2s
       retries: 20
 
+  librechat:
+    environment:
+      # The tests sign in more often than LibreChat's default limit (7 logins per 5 minutes per address).
+      LOGIN_MAX: "100"
+
   gateway:
     depends_on:
       fake-upstream:
