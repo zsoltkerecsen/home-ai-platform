@@ -1,0 +1,88 @@
+{
+  "$comment": "Maps build-brief requirement ids to the tests that assert them. A requirement counts as covered only if a mapped test asserts it and ran. Test names are 'file > title' as Playwright and vitest print them.",
+  "requirements": [
+    {
+      "id": "R1",
+      "title": "Model picker with Auto and all models, in the message box",
+      "tests": [
+        "e2e/tests/chat.spec.ts > the model selector shows Auto and every model the gateway offers",
+        "e2e/tests/ui.spec.ts > the model picker sits in the message box, and the top bar shows the budget instead"
+      ]
+    },
+    {
+      "id": "R2",
+      "title": "Auto routing by difficulty, images not to the smallest model",
+      "tests": [
+        "e2e/tests/chat.spec.ts > Auto answers a simple question with the cheapest model, and the call is logged",
+        "e2e/tests/chat.spec.ts > Auto sends a hard task to the strongest model",
+        "e2e/tests/chat.spec.ts > an attached image reaches the model, and Auto does not send it to the smallest model",
+        "e2e/tests/ui.spec.ts > Auto's pick follows the task, answer by answer"
+      ]
+    },
+    {
+      "id": "R3",
+      "title": "Hand-picked model and follow-up in the same conversation",
+      "tests": [
+        "e2e/tests/chat.spec.ts > a model picked by hand is used, and the follow-up stays in the same conversation"
+      ]
+    },
+    {
+      "id": "R4",
+      "title": "Fallback to Gemini when Claude is overloaded",
+      "tests": [
+        "e2e/tests/chat.spec.ts > when Claude is overloaded the answer comes from Gemini"
+      ]
+    },
+    {
+      "id": "R5",
+      "title": "Every call logged and attributed",
+      "tests": [
+        "e2e/tests/chat.spec.ts > the conversation gets a title in the sidebar",
+        "e2e/tests/chat.spec.ts > stopping an answer cancels the model call, and the used tokens are still logged",
+        "e2e/tests/chat.spec.ts > no model call was cut off and every gateway call was attributed to a user"
+      ]
+    },
+    {
+      "id": "R6",
+      "title": "Monthly budget: block, downgrade, top bar",
+      "tests": [
+        "e2e/tests/chat.spec.ts > over the monthly budget: block stops, downgrade gives the cheap model",
+        "e2e/tests/ui.spec.ts > the top bar shows what is left of the budget, and when it is used up",
+        "e2e/tests/ui.spec.ts > the budget goes down after an answer, without reloading the page"
+      ]
+    },
+    {
+      "id": "R7",
+      "title": "Thinking, model and tokens under each answer",
+      "tests": [
+        "e2e/tests/ui.spec.ts > an Auto answer shows the thinking, the model Auto picked and the tokens the gateway logged",
+        "e2e/tests/ui.spec.ts > a hand-picked Gemini model shows its thinking too, without tags in the answer"
+      ]
+    },
+    {
+      "id": "R8",
+      "title": "Admin usage summary",
+      "tests": [
+        "e2e/tests/chat.spec.ts > the admin summary adds up the member",
+        "e2e/tests/chat.spec.ts > the admin usage page shows the member"
+      ]
+    },
+    {
+      "id": "R9",
+      "title": "Admin-only invite that registers a member",
+      "tests": [
+        "e2e/tests/ui.spec.ts > only the admin can invite, and the invite link registers a new member"
+      ]
+    },
+    {
+      "id": "R10",
+      "title": "Sign-out on browser close and after 10 minutes idle",
+      "tests": [
+        "e2e/tests/session.spec.ts > the sign-in cookies end with the browser",
+        "e2e/tests/session.spec.ts > a browser that restores its last session signs in only if it was used in the last 10 minutes",
+        "e2e/tests/session.spec.ts > 10 minutes without activity signs out; activity keeps the session",
+        "e2e/tests/session.spec.ts > open tabs share the idle time: working in one keeps the other signed in, then both sign out"
+      ]
+    }
+  ]
+}
