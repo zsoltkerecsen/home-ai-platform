@@ -1,0 +1,10 @@
+{
+  "escaped_defect_rate": {"max": 0.05},
+  "first_pass_rate": {"min": 0.60},
+  "mean_rounds": {"max": 1.0},
+  "escalation_rate": {"max": 0.15},
+  "weakening_attempts": {"max": 0},
+  "ci_success_rate": {"min": 0.90},
+  "change_failure_rate": {"max": 0.10},
+  "mutation_score": {"min": 0.60}
+}
