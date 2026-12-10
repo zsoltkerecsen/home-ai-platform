@@ -72,7 +72,7 @@ CI gates not applicable / not yet present (`ci-gates`):
 - Branch protection on `main`: ruleset "main" active (checked 2026-12-10): pull request required (0 approvals), required checks `gateway` and `e2e`, force push and deletion blocked.
 
 ## Quality dashboard
-- Weekly report: `.github/workflows/quality-report.yml` (Mondays 05:17 UTC and on demand) runs `scripts/quality_report.py` and publishes to GitHub Pages (`TODO(owner)`: Settings › Pages › Source: GitHub Actions).
+- Weekly report: `.github/workflows/quality-report.yml` (Mondays 05:17 UTC and on demand) runs `scripts/quality_report.py` and publishes to GitHub Pages (Source: GitHub Actions, set by the owner 2026-12-10).
 - Escaped defects: issue form `.github/ISSUE_TEMPLATE/escaped-defect.yml`, label `escaped`.
 - Targets: `docs/quality-targets.json` (defaults). No performance target (owner 2026-12-10).
 
