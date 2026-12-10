@@ -112,3 +112,33 @@ test("10 minutes without activity signs out; activity keeps the session", async 
   await signedIn(page);
   await context.close();
 });
+
+test("open tabs share the idle time: working in one keeps the other signed in, then both sign out", async ({
+  browser,
+}) => {
+  const context = await browser.newContext();
+  await context.clock.install();
+  const first = await context.newPage();
+  await login(first);
+  const second = await context.newPage();
+  await second.goto("/c/new");
+  await signedIn(second);
+
+  // Only the first tab is used; the second one sits untouched for 18 minutes.
+  await context.clock.fastForward("09:00");
+  await first.bringToFront();
+  await first.mouse.move(300, 300);
+  await first.mouse.move(420, 360);
+  await context.clock.fastForward("09:00");
+  await context.clock.runFor(15_000);
+  await expect(second).toHaveURL(/\/c\//);
+  await signedIn(second);
+  await expect(first).toHaveURL(/\/c\//);
+
+  // Nobody does anything for 10 minutes: both tabs sign out.
+  await context.clock.fastForward("10:30");
+  await context.clock.runFor(15_000);
+  await onLoginPage(first);
+  await onLoginPage(second);
+  await context.close();
+});
