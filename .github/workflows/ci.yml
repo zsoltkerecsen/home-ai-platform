@@ -1,0 +1,140 @@
+name: ci
+
+# Every pull request and every push to main: gateway unit tests, then the two images are built once
+# and the end-to-end test runs on exactly those images. On main the tested images are pushed to
+# GHCR, and the deploy workflow puts them on the server.
+on:
+  pull_request:
+  push:
+    branches: [main]
+    paths-ignore: ["docs/**", "**.md"]
+  workflow_dispatch:
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+permissions:
+  contents: read
+
+env:
+  LIBRECHAT_IMAGE: ghcr.io/${{ github.repository_owner }}/home-ai-librechat
+  GATEWAY_IMAGE: ghcr.io/${{ github.repository_owner }}/home-ai-gateway
+
+jobs:
+  gateway:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    services:
+      postgres:
+        image: pgvector/pgvector:0.8.0-pg17-trixie
+        env:
+          POSTGRES_PASSWORD: pw
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U postgres" --health-interval 5s --health-timeout 5s --health-retries 10
+    defaults:
+      run:
+        working-directory: gateway
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: gateway/package-lock.json
+      - run: npm ci
+      - run: npm run typecheck
+      - run: npm test
+        env:
+          TEST_DATABASE_URL: postgres://postgres:pw@localhost:5432/postgres
+
+  # Builds both images (with a layer cache, so an unchanged LibreChat is not rebuilt), runs the whole
+  # stack in the browser against a fake model API, and on main pushes exactly the tested images.
+  e2e:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    permissions:
+      contents: read
+      packages: write
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: e2e/package-lock.json
+      - uses: docker/setup-buildx-action@v3
+      - name: Build gateway image
+        uses: docker/build-push-action@v6
+        with:
+          context: gateway
+          load: true
+          provenance: false
+          tags: |
+            home-ai/gateway:local
+            ${{ env.GATEWAY_IMAGE }}:${{ github.sha }}
+          labels: org.opencontainers.image.source=${{ github.server_url }}/${{ github.repository }}
+          cache-from: type=gha,scope=gateway
+          cache-to: type=gha,scope=gateway,mode=max
+      - name: Build LibreChat image
+        uses: docker/build-push-action@v6
+        with:
+          context: librechat
+          load: true
+          provenance: false
+          tags: |
+            home-ai/librechat:local
+            ${{ env.LIBRECHAT_IMAGE }}:${{ github.sha }}
+          labels: org.opencontainers.image.source=${{ github.server_url }}/${{ github.repository }}
+          cache-from: type=gha,scope=librechat
+          cache-to: type=gha,scope=librechat,mode=max
+      - name: Install test dependencies
+        working-directory: e2e
+        run: |
+          npm ci --no-audit --no-fund
+          npx playwright install --with-deps chromium
+      - name: Run end-to-end tests
+        run: e2e/run.sh
+        env:
+          # The images were built above; the test runs on exactly those.
+          E2E_BUILD_CMD: "true"
+      - name: Upload report
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: playwright-report
+          path: |
+            e2e/playwright-report
+            e2e/test-results
+          retention-days: 7
+      - name: Log in to GHCR
+        if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+        uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - name: Push the tested images
+        if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+        run: |
+          docker push "$GATEWAY_IMAGE:$GITHUB_SHA"
+          docker push "$LIBRECHAT_IMAGE:$GITHUB_SHA"
+
+  # Old image versions are deleted; the newest 10 of each image stay (for rollback).
+  cleanup:
+    needs: e2e
+    if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      packages: write
+    strategy:
+      matrix:
+        package: [home-ai-librechat, home-ai-gateway]
+    steps:
+      - uses: actions/delete-package-versions@v5
+        with:
+          package-name: ${{ matrix.package }}
+          package-type: container
+          min-versions-to-keep: 10
