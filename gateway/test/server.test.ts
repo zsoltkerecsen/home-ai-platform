@@ -8,6 +8,19 @@ const app = () => buildServer({ config: testConfig(), store: new MemoryStore(), 
 const auth = { authorization: "Bearer gw-key", "x-user-id": "u1" };
 
 describe("HTTP API", () => {
+  it("reports its version in the health check, without a key", async () => {
+    const before = process.env.HOMEAI_VERSION;
+    try {
+      process.env.HOMEAI_VERSION = "1.0.42";
+      expect((await app().inject({ method: "GET", url: "/healthz" })).json()).toEqual({ ok: true, version: "1.0.42" });
+      delete process.env.HOMEAI_VERSION;
+      expect((await app().inject({ method: "GET", url: "/healthz" })).json()).toEqual({ ok: true, version: "dev" });
+    } finally {
+      if (before === undefined) delete process.env.HOMEAI_VERSION;
+      else process.env.HOMEAI_VERSION = before;
+    }
+  });
+
   it("rejects a wrong key", async () => {
     const res = await app().inject({ method: "GET", url: "/v1/models", headers: { authorization: "Bearer nope" } });
     expect(res.statusCode).toBe(401);

@@ -9,7 +9,10 @@ services:
   librechat:
     # LibreChat v0.8.9 with Home AI's changes (librechat/Dockerfile): model picker under the
     # message box, budget in the top bar, model and tokens under every answer, family invites.
-    build: ./librechat
+    build:
+      context: ./librechat
+      args:
+        APP_VERSION: ${APP_VERSION:-dev}
     image: home-ai/librechat:local
     restart: unless-stopped
     depends_on:
@@ -75,7 +78,10 @@ services:
     mem_limit: 384m
 
   gateway:
-    build: ./gateway
+    build:
+      context: ./gateway
+      args:
+        APP_VERSION: ${APP_VERSION:-dev}
     image: home-ai/gateway:local
     restart: unless-stopped
     depends_on:

@@ -17,5 +17,9 @@ RUN node /tmp/patches/apply-patches.mjs /app /tmp/patches/*.patch
 RUN cd client && NODE_ENV=production NODE_OPTIONS=--max-old-space-size=2048 npx vite build
 
 FROM ${LIBRECHAT_IMAGE}
+# The version (major.minor.build) is set last, so a new build number does not rebuild the client.
+ARG APP_VERSION=dev
+ENV HOMEAI_VERSION=${APP_VERSION}
+LABEL org.opencontainers.image.version=${APP_VERSION}
 COPY --from=build --chown=node:node /app/client/dist /app/client/dist
 COPY --from=build --chown=node:node /app/api/server /app/api/server

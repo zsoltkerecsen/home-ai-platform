@@ -16,7 +16,7 @@ export function buildServer(deps: Deps): FastifyInstance {
   const app = Fastify({ logger: { level: process.env.LOG_LEVEL ?? "info" }, bodyLimit: 50 * 1024 * 1024 });
   deps.log ??= app.log;
 
-  app.get("/healthz", async () => ({ ok: true }));
+  app.get("/healthz", async () => ({ ok: true, version: process.env.HOMEAI_VERSION || "dev" }));
 
   app.register(async (api) => {
     api.addHook("onRequest", async (req, reply) => {

@@ -1,0 +1,62 @@
+diff --git a/api/server/index.js b/api/server/index.js
+index b7daa75..7bcd4a0 100644
+--- a/api/server/index.js
++++ b/api/server/index.js
+@@ -375,6 +375,10 @@ const startServer = async () => {
+ 
+   app.get('/health', (_req, res) => res.status(200).send('OK'));
+   app.get('/livez', (_req, res) => res.status(200).send('OK'));
++  /* Home AI: the running version (major.minor.build), shown on the sign-in screen and in the app. */
++  app.get('/api/homeai/version', (_req, res) =>
++    res.json({ version: process.env.HOMEAI_VERSION || 'dev' }),
++  );
+   app.get(
+     '/readyz',
+     createReadinessHandler(() => serverReady, {
+diff --git a/client/src/components/Auth/AuthLayout.tsx b/client/src/components/Auth/AuthLayout.tsx
+index 53d80dd..66599ce 100644
+--- a/client/src/components/Auth/AuthLayout.tsx
++++ b/client/src/components/Auth/AuthLayout.tsx
+@@ -9,6 +9,7 @@ import LegalConsent from './LegalConsent';
+ import { Banner } from '../Banners';
+ import Footer from './Footer';
+ import { cn } from '~/utils';
++import AppVersion from '~/components/HomeAi/AppVersion';
+ 
+ function AuthLayout({
+   children,
+@@ -103,6 +104,10 @@ function AuthLayout({
+       <div className="absolute inset-s-0 bottom-0 md:m-4">
+         <ThemeSelector />
+       </div>
++      {/* Home AI: the running version. */}
++      <div className="text-text-secondary absolute inset-e-0 bottom-0 p-2 text-xs md:m-4">
++        <AppVersion />
++      </div>
+ 
+       <main className="flex grow items-center justify-center">
+         <div
+diff --git a/client/src/components/Nav/AccountSettings.tsx b/client/src/components/Nav/AccountSettings.tsx
+index 27144de..e95412a 100644
+--- a/client/src/components/Nav/AccountSettings.tsx
++++ b/client/src/components/Nav/AccountSettings.tsx
+@@ -17,6 +17,7 @@ import {
+ } from 'lucide-react';
+ import { SystemRoles } from 'librechat-data-provider';
+ import { InviteDialog } from '~/components/HomeAi';
++import AppVersion from '~/components/HomeAi/AppVersion';
+ import { ArchivedChatsModal } from '~/components/Nav/SettingsTabs/General/ArchivedChatsModal';
+ import { filesDialogTriggerAtom, showFilesDialogAtom } from '~/store/filesDialog';
+ import useDirection, { inlineSide } from '~/hooks/Nav/useDirection';
+@@ -202,6 +203,11 @@ function AccountSettings({ collapsed = false }: { collapsed?: boolean }) {
+           <LogOut className="icon-md" aria-hidden="true" />
+           {localize('com_nav_log_out')}
+         </Menu.MenuItem>
++        {/* Home AI: the running version. */}
++        <Menu.MenuSeparator className="bg-surface-hover -mx-1 my-1 h-px border-0" />
++        <div className="text-text-secondary ms-3 me-2 py-1 text-xs" role="note">
++          <AppVersion />
++        </div>
+       </Menu.Menu>
+       <InviteDialog
+         open={showInvite}

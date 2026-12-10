@@ -65,12 +65,19 @@ jobs:
           cache: npm
           cache-dependency-path: e2e/package-lock.json
       - uses: docker/setup-buildx-action@v3
+      - name: Version (major.minor from the VERSION file, build = this ci run's number)
+        run: |
+          base="$(tr -d '[:space:]' < VERSION)"
+          [[ "$base" =~ ^[0-9]+\.[0-9]+$ ]] || { echo "::error file=VERSION::VERSION must be major.minor, e.g. 1.0"; exit 1; }
+          echo "APP_VERSION=$base.${{ github.run_number }}" >> "$GITHUB_ENV"
+          echo "Version \`$base.${{ github.run_number }}\`" >> "$GITHUB_STEP_SUMMARY"
       - name: Build gateway image
         uses: docker/build-push-action@v6
         with:
           context: gateway
           load: true
           provenance: false
+          build-args: APP_VERSION=${{ env.APP_VERSION }}
           tags: |
             home-ai/gateway:local
             ${{ env.GATEWAY_IMAGE }}:${{ github.sha }}
@@ -83,6 +90,7 @@ jobs:
           context: librechat
           load: true
           provenance: false
+          build-args: APP_VERSION=${{ env.APP_VERSION }}
           tags: |
             home-ai/librechat:local
             ${{ env.LIBRECHAT_IMAGE }}:${{ github.sha }}
@@ -118,8 +126,12 @@ jobs:
       - name: Push the tested images
         if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
         run: |
-          docker push "$GATEWAY_IMAGE:$GITHUB_SHA"
-          docker push "$LIBRECHAT_IMAGE:$GITHUB_SHA"
+          for image in "$GATEWAY_IMAGE" "$LIBRECHAT_IMAGE"; do
+            docker push "$image:$GITHUB_SHA"
+            # The same image under its version number too, so a version can be found in GHCR.
+            docker tag "$image:$GITHUB_SHA" "$image:$APP_VERSION"
+            docker push "$image:$APP_VERSION"
+          done
 
   # Old image versions are deleted; the newest 10 of each image stay (for rollback).
   cleanup:

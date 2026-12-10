@@ -9,6 +9,7 @@ image már tartalmazza a teljes forrást, erre kerülnek rá a módosítások, m
 | `librechat.yaml` | A LibreChat konfigurációja (végpont, modellek, fejlécek a gatewaynek) |
 | `overlay/` | Saját, új fájlok, a `/app` alatti útvonalukon: `client/src/components/HomeAi/` (felület), `api/server/routes/homeai.js` (szerver) |
 | `patches/home-ai.patch` | A LibreChat meglévő fájljainak módosításai, `git diff` formában |
+| `patches/version.patch` | A verziószám a belépő képernyőn és a fiókmenüben (külön fájl, a `home-ai.patch` után alkalmazódik) |
 | `apply-patches.mjs` | A patch alkalmazása építéskor (az image-ben nincs `patch` és `git`); ha egy rész nem illeszkedik, az építés leáll |
 
 ## Mit módosít
