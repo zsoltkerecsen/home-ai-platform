@@ -10,6 +10,8 @@ root="$(pwd)"
 
 export COMPOSE_PROJECT_NAME=home-ai-e2e
 export ENV_FILE=e2e/.env.e2e
+# The version the images show (ci sets it from VERSION + its run number); the test checks it.
+export APP_VERSION="${APP_VERSION:-$(tr -d '[:space:]' < VERSION).0}"
 dc() {
   docker compose --project-directory "$root" --env-file "$root/$ENV_FILE" \
     -f "$root/docker-compose.yml" -f "$root/e2e/docker-compose.e2e.yml" "$@"

@@ -31,6 +31,16 @@ Ha a repó egyszer privát lesz: a privát repók havi 2000 ingyenes perce (kb. 
 
 A gép a `main` egy adott commitján áll (detached HEAD). A gépen kézzel módosított, verziókövetett fájlok (pl. `gateway/config/models.yaml`) megmaradnak; ha ütköznének az új verzióval, a telepítés még a váltás előtt leáll.
 
+## Verziószám
+
+A felület a futó verziót `főverzió.alverzió.build` alakban mutatja (pl. `Home AI v1.0.57`): a belépő képernyő jobb alsó sarkában és a bal alsó fiókmenü alján.
+
+- `főverzió.alverzió`: a repó gyökerében lévő `VERSION` fájl (most `1.0`). Nagyobb változásnál kézzel kell átírni, egy PR részeként.
+- `build`: a ci futás sorszáma (`github.run_number`). Mindig nő, de ugrálhat, mert a PR-ok futásai is számolnak. Egy commit újrafuttatása ugyanazt a számot adja.
+- A ci a számot `APP_VERSION` build argumentumként mindkét image-be beégeti (`HOMEAI_VERSION` környezeti változó). A LibreChat a `/api/homeai/version` címen adja vissza (belépés nélkül is), a gateway a `/healthz` válaszában. A GHCR-ben az image a commit mellett a verziószámmal is megtalálható.
+- A kliens buildje nem függ a verziótól, így a cache megmarad, és új verzió nem jelent új vite buildet.
+- Helyben (`docker compose up --build`) épített image `dev` verziót mutat, hacsak nem adsz meg `APP_VERSION`-t. Az e2e teszt `VERSION` + `.0` értékkel épít, és ellenőrzi, hogy a felület pontosan ezt írja ki.
+
 ## Egyszeri beállítás
 
 Amíg az alábbiak nincsenek kész, a deploy hibával leáll, és kiírja, mi hiányzik; a gépen nem változik semmi. A két érték lehet repó- vagy környezeti változó (Variables), vagy azonos nevű Secret is.
