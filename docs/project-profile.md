@@ -2,7 +2,7 @@
 
 Every agent reads this file first. It holds the project's facts and the project-specific rules for agents. The generic rules live in the my-agents plugin; rules here win when they conflict, except for honesty and safety.
 
-Pre-filled from the repository on 2026-12-10; owner answers added the same day. Items marked `TODO(owner)` still wait for Zsolt.
+Pre-filled from the repository on 2026-12-10; owner answers added the same day.
 
 ## Product
 - What it is: a private, invite-only AI workspace for one family, similar to claude.ai. LibreChat v0.8.9 (own image with patches) is the UI; the Home AI gateway (`gateway/`) sits between LibreChat and the model providers and does Auto model routing, provider fallback, monthly USD budgets per member and per family, a usage log of every call, and an admin page. Runs as one Docker Compose stack on a GCP VM behind a Cloudflare Tunnel at `https://ai.kerecsen-home.com`. Plan and milestones: `docs/specifikacio.md`, `docs/merfoldkovek.md`.
