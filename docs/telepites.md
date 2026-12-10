@@ -147,11 +147,15 @@ Javasolt napi cron a gépen: `15 3 * * * /opt/home-ai/scripts/backup.sh >> /var/
 
 ## 8. Frissítés
 
+Automatikus: a `main` ágra mergelt, tesztelt változás magától felkerül a gépre, sikertelen ellenőrzésnél visszaáll az előző verzió. Beállítás és részletek: [ci-cd.md](ci-cd.md).
+
+Kézzel (ha az automatikus telepítés nincs beállítva):
+
 ```bash
-git pull
+git checkout main && git pull
 docker compose --profile tunnel up -d --build
 ```
 
-A LibreChat a gépen épül: a hivatalos v0.8.9 image-re kerülnek rá a Home AI módosításai (`librechat/Dockerfile`, részletek a [librechat/README.md](../librechat/README.md)-ben). Az első építés 3–5 perc, és kb. 3 GB memóriát kér; a 4 GB-os gépen a swap miatt is lassabb lehet. Ha az építés „Killed” hibával leáll, előtte állítsd le a LibreChatet: `docker compose stop librechat`, majd újra `docker compose --profile tunnel up -d --build`.
+Kézi frissítésnél a LibreChat a gépen épül: a hivatalos v0.8.9 image-re kerülnek rá a Home AI módosításai (`librechat/Dockerfile`, részletek a [librechat/README.md](../librechat/README.md)-ben). Az első építés 3–5 perc, és kb. 3 GB memóriát kér; a 4 GB-os gépen a swap miatt is lassabb lehet. Ha az építés „Killed” hibával leáll, előtte állítsd le a LibreChatet: `docker compose stop librechat`, majd újra `docker compose --profile tunnel up -d --build`.
 
 A LibreChat verziója a `librechat/Dockerfile`-ban rögzített (`LIBRECHAT_IMAGE`); új verzióra váltás előtt a kiadási jegyzetet és a `librechat.yaml` `version` mezőjét kell ellenőrizni, és a patcheknek az új forráson is illeszkedniük kell.

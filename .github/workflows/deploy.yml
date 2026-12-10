@@ -1,0 +1,102 @@
+name: deploy
+
+# Puts the images that passed ci on main onto the server, with no stored keys: GitHub proves its
+# identity to Google (Workload Identity Federation), and the job reaches the VM through IAP with
+# OS Login and an SSH key that expires after 30 minutes. On the VM, scripts/deploy/vm-deploy.sh
+# switches to the new version, checks it, and rolls back by itself if the check fails.
+#
+# Until the GCP side is set up (docs/ci-cd.md) and the GCP_WIF_PROVIDER and GCP_DEPLOY_SA
+# repository variables exist, the job is skipped.
+on:
+  workflow_run:
+    workflows: [ci]
+    types: [completed]
+    branches: [main]
+  workflow_dispatch:
+    inputs:
+      sha:
+        description: "Commit on main to deploy, full 40-character id (empty: the latest). Its images must still be in GHCR (the newest 10 are kept)."
+        required: false
+
+concurrency:
+  group: deploy-production
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  deploy:
+    if: >-
+      vars.GCP_WIF_PROVIDER != '' && vars.GCP_DEPLOY_SA != '' &&
+      (github.event_name == 'workflow_dispatch' ||
+       (github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.event == 'push'))
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    environment: production
+    permissions:
+      contents: read
+      id-token: write
+      packages: read
+    env:
+      PROJECT: ${{ vars.GCP_PROJECT || 'home-ai-517119' }}
+      ZONE: ${{ vars.GCP_ZONE || 'europe-west3-b' }}
+      VM: ${{ vars.GCP_VM || 'home-ai' }}
+    steps:
+      - name: Choose the version
+        id: version
+        env:
+          INPUT_SHA: ${{ inputs.sha }}
+          RUN_SHA: ${{ github.event.workflow_run.head_sha }}
+        run: |
+          sha="${RUN_SHA:-${INPUT_SHA:-$GITHUB_SHA}}"
+          [[ "$sha" =~ ^[0-9a-f]{40}$ ]] || { echo "::error::Give the full 40-character commit id"; exit 1; }
+          echo "sha=$sha" >> "$GITHUB_OUTPUT"
+          echo "Deploying \`$sha\`" >> "$GITHUB_STEP_SUMMARY"
+      - uses: google-github-actions/auth@v3
+        with:
+          workload_identity_provider: ${{ vars.GCP_WIF_PROVIDER }}
+          service_account: ${{ vars.GCP_DEPLOY_SA }}
+      - uses: google-github-actions/setup-gcloud@v3
+      - name: Connect to the VM
+        run: |
+          cat > "$RUNNER_TEMP/ssh_vm.sh" <<'EOF'
+          ssh_vm() {
+            gcloud compute ssh "$VM" --project "$PROJECT" --zone "$ZONE" --tunnel-through-iap \
+              --ssh-key-expire-after=30m --strict-host-key-checking=no --quiet --command "$1"
+          }
+          EOF
+          source "$RUNNER_TEMP/ssh_vm.sh"
+          ssh_vm 'echo "Connected as $(id -un) to $(hostname)"'
+      - name: Let the VM pull the images (the token is valid only while this job runs)
+        env:
+          TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          source "$RUNNER_TEMP/ssh_vm.sh"
+          # The token travels on stdin, never on a command line. The owner of /opt/home-ai runs docker.
+          printf '%s' "$TOKEN" | ssh_vm 'sudo -u "$(stat -c %U /opt/home-ai)" -H docker login ghcr.io -u github-actions --password-stdin'
+      - name: Deploy, check, roll back on failure
+        env:
+          SHA: ${{ steps.version.outputs.sha }}
+        run: |
+          source "$RUNNER_TEMP/ssh_vm.sh"
+          # The deploy script comes from the version being deployed.
+          ssh_vm "set -eo pipefail; owner=\$(stat -c %U /opt/home-ai);
+            sudo -u \"\$owner\" -H git -C /opt/home-ai fetch --quiet origin main;
+            sudo -u \"\$owner\" -H git -C /opt/home-ai show $SHA:scripts/deploy/vm-deploy.sh | sudo -u \"\$owner\" -H bash -s $SHA"
+      - name: Log the VM out of GHCR
+        if: always()
+        run: |
+          source "$RUNNER_TEMP/ssh_vm.sh"
+          ssh_vm 'sudo -u "$(stat -c %U /opt/home-ai)" -H docker logout ghcr.io' || true
+      - name: Check the public address
+        if: success() && vars.PUBLIC_URL != ''
+        env:
+          URL: ${{ vars.PUBLIC_URL }}
+        run: |
+          for i in $(seq 1 30); do
+            curl -fsS -o /dev/null "$URL/health" && { echo "$URL answers"; exit 0; }
+            sleep 5
+          done
+          echo "::error::$URL/health does not answer, although the server itself is healthy. Is the Cloudflare tunnel up?"
+          exit 1
