@@ -39,7 +39,7 @@ No prompt or answer text is stored here. Indexes: `ts`, `(user_id, ts)`, `(user_
 Key–value JSONB; the family monthly budget lives here (written by `PUT /admin/api/family`).
 
 ### MongoDB (LibreChat)
-Users, conversations, messages, files: LibreChat's own schema, not changed by Home AI. `TODO(owner)`: nothing Home AI-specific is stored there yet.
+Users, conversations, messages, files: LibreChat's own schema, not changed by Home AI; nothing Home AI-specific is stored there yet.
 
 ## Write contracts
 

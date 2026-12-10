@@ -2,13 +2,13 @@
 
 Every agent reads this file first. It holds the project's facts and the project-specific rules for agents. The generic rules live in the my-agents plugin; rules here win when they conflict, except for honesty and safety.
 
-Pre-filled from the repository on 2026-12-10. Items marked `TODO(owner)` wait for Zsolt's answer.
+Pre-filled from the repository on 2026-12-10; owner answers added the same day. Items marked `TODO(owner)` still wait for Zsolt.
 
 ## Product
 - What it is: a private, invite-only AI workspace for one family, similar to claude.ai. LibreChat v0.8.9 (own image with patches) is the UI; the Home AI gateway (`gateway/`) sits between LibreChat and the model providers and does Auto model routing, provider fallback, monthly USD budgets per member and per family, a usage log of every call, and an admin page. Runs as one Docker Compose stack on a GCP VM behind a Cloudflare Tunnel at `https://ai.kerecsen-home.com`. Plan and milestones: `docs/specifikacio.md`, `docs/merfoldkovek.md`.
 - Users: 6 family members, invited by the admin (Zsolt); at least one member is a minor. Sign-in with password + 2FA or passkey.
 - Platforms: web (desktop and mobile browsers).
-- Languages: UI en (owner decision 2026-12-08, no Hungarian translation; models must understand any language), user docs hu, code comments and identifiers en, commit messages and PR descriptions hu, agent reports and agent log hu. `TODO(owner)`: confirm reports in Hungarian.
+- Languages: UI en (owner decision 2026-12-08, no Hungarian translation; models must understand any language), user docs hu, code comments and identifiers en, commit messages and PR descriptions hu, agent reports, `AGENT_LOG.md` and `metrics/` en (owner decision 2026-12-10), messages to the owner hu.
 
 ## Stack conventions
 - Stack: LibreChat v0.8.9 (Node, React + Vite client, MongoDB, Meilisearch) as an image built from the official one plus `librechat/patches/*.patch` and `librechat/overlay/`; gateway in TypeScript on Node 22 (Fastify, zod, official Anthropic SDK, OpenAI SDK for Gemini/OpenAI), PostgreSQL 17 + pgvector; Docker Compose; GitHub Actions CI/CD to GHCR and the VM (Workload Identity Federation + IAP).
@@ -23,7 +23,7 @@ Pre-filled from the repository on 2026-12-10. Items marked `TODO(owner)` wait fo
 - Git mirror: none.
 - Source: `gateway/src/`, `librechat/` (`overlay/`, `patches/`, `librechat.yaml`), `docker-compose.yml`, `scripts/`, `deploy/`.
 - Pure logic library: `gateway/src/` (`router.ts`, `budget.ts`, `pricing.ts`, `config.ts`).
-- Tests: unit `gateway/test/` (vitest); functional / regression / E2E `e2e/tests/` (Playwright on the whole stack with a fake model API); breaker: `TODO(owner)` (suggest `gateway/test/breaker/` and `e2e/tests/breaker/`).
+- Tests: unit `gateway/test/` (vitest); functional / regression / E2E `e2e/tests/` (Playwright on the whole stack with a fake model API); breaker `gateway/test/breaker/` and `e2e/tests/breaker/` (created by the first breaker run).
 - Requirement map: `tests/requirements.json`.
 - Reports: `docs/reports/` · Log: `AGENT_LOG.md` · Cycle metrics: `metrics/cycles.jsonl`.
 
@@ -44,8 +44,8 @@ Pre-filled from the repository on 2026-12-10. Items marked `TODO(owner)` wait fo
 | Types | `cd gateway && npm run typecheck` |
 | Rules / contract | n/a (no separate contract test; the gateway tests cover the API) |
 | Functional / E2E | `e2e/run.sh` (filter: `e2e/run.sh -g "<name>"`; debug: `KEEP=1 e2e/run.sh`) |
-| Load | none yet |
-| Breaker suite | `TODO(owner)` |
+| Load | none (no performance target, owner 2026-12-10) |
+| Breaker suite | `cd gateway && npx vitest run test/breaker`; `e2e/run.sh tests/breaker` |
 | Test report (coverage + requirements) | none yet; CI job logs give the counts |
 | Coverage XML for diff coverage | none yet (vitest coverage is not configured) |
 | Mutation test (weekly, report-only) | none yet |
@@ -60,16 +60,21 @@ Last verified 2026-12-10 in a cloud sandbox: `npm run typecheck` OK, `npm test` 
 | breaker | gateway unit tests need no ports. The e2e ports and compose project are fixed in `e2e/run.sh`, so only one e2e run at a time; until they are made configurable the breaker runs e2e after the verifier, not in parallel |
 
 ## Roles for this project
-On: architect, maker, reviewer, breaker, verifier, judge, techwriter, healer (default for a small web app) `TODO(owner)`: confirm.
+On: architect, maker, reviewer, breaker, verifier, judge, techwriter, healer (owner confirmed 2026-12-10).
 Off: simplifier, unit-tester, functional-tester, regression-tester.
 Notes: for LibreChat UI changes the maker must also extend `e2e/tests/` (owner request 2026-12-09: every new feature gets e2e coverage).
 Fix round limit: 3.
 CI gates not applicable / not yet present (`ci-gates`):
-- 1 Format, 2 Lint: no prettier or eslint configured yet `TODO(owner)`.
-- 4b Diff coverage, 9 Report: no coverage XML yet.
+- 1 Format, 2 Lint: not configured yet; the owner approved adding them (2026-12-10), next PR.
+- 4b Diff coverage, 9 Report: no coverage XML yet; approved, next PR.
 - 5 Rules / contract: n/a, the API contract is covered by the gateway tests.
-- 8 Security: no dependency audit or secret scan in CI yet `TODO(owner)`.
+- 8 Security: no dependency audit or secret scan in CI yet; approved, next PR.
 - Branch protection on `main`: ruleset "main" active (checked 2026-12-10): pull request required (0 approvals), required checks `gateway` and `e2e`, force push and deletion blocked.
+
+## Quality dashboard
+- Weekly report: `.github/workflows/quality-report.yml` (Mondays 05:17 UTC and on demand) runs `scripts/quality_report.py` and publishes to GitHub Pages (`TODO(owner)`: Settings › Pages › Source: GitHub Actions).
+- Escaped defects: issue form `.github/ISSUE_TEMPLATE/escaped-defect.yml`, label `escaped`.
+- Targets: `docs/quality-targets.json` (defaults). No performance target (owner 2026-12-10).
 
 ## Privacy and data
 - Personal data stored: chat content, files and accounts in MongoDB and LibreChat volumes; per-call usage log (user id, e-mail, conversation and message id, model, tokens, cost, no prompt text) and budgets in PostgreSQL; all on the VM disk. Family members include a minor.

@@ -1,0 +1,42 @@
+# Create the label once: gh label create escaped --color D73A4A --description "Bug found after merge"
+name: Escaped defect
+description: A bug found after merge, in production or by a user. Feeds the quality dashboard and the healer.
+title: "[escaped] "
+labels: ["escaped", "bug"]
+body:
+  - type: input
+    id: caused_by
+    attributes:
+      label: Caused by pull request
+      description: The merged PR that introduced the bug, as #number. Write "unknown" if not found yet.
+      placeholder: "#57"
+    validations:
+      required: true
+  - type: dropdown
+    id: severity
+    attributes:
+      label: Severity
+      options: [critical, high, medium, low]
+    validations:
+      required: true
+  - type: dropdown
+    id: missed_by
+    attributes:
+      label: What should have caught it
+      options:
+        - No test covered it
+        - A test existed but asserted too little
+        - A CI gate was missing
+        - The requirement was missing or unclear
+        - The Breaker checklist missed it
+        - Environment difference (works in CI, fails in production)
+        - Not known yet
+    validations:
+      required: true
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened
+      description: Steps, expected and actual result. No secrets or personal data.
+    validations:
+      required: true

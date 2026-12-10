@@ -67,7 +67,7 @@ See `docs/core-api.md` for the exact contract. Summary:
 ## Quality bar
 - `gateway` and `e2e` CI checks green on the latest head of every PR; all suites green; no open must-fix or critical/high findings.
 - Every new user-facing feature has e2e coverage.
-- Performance: `TODO(owner)` (no budget set yet; the LibreChat client build needs about 3 GB memory on the 4 GB VM).
+- Performance: no target (owner 2026-12-10). Known limit: the LibreChat client build needs about 3 GB memory on the 4 GB VM.
 - Accessibility and languages: English UI; models must understand any language.
 
 ## Next (milestone 2, from `docs/merfoldkovek.md`, not yet owner-approved as a cycle plan)

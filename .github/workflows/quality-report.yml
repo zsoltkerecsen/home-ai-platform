@@ -1,0 +1,55 @@
+# Weekly quality report (see the my-agents quality-metrics skill).
+# One-time setup: Settings > Pages > Source: "GitHub Actions".
+name: quality-report
+
+on:
+  schedule:
+    - cron: "17 5 * * 1" # Mondays 05:17 UTC
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  issues: read
+  pull-requests: read
+  actions: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: quality-report
+  cancel-in-progress: true
+
+jobs:
+  report:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      # Optional: mutation testing, report-only. Uncomment the line for your stack;
+      # it must write docs/reports/mutation.json as {"score": 0.63, "date": "YYYY-MM-DD"}.
+      # - run: npx stryker run && node scripts/stryker-to-json.js
+      # - run: pip install mutmut && mutmut run --CI ; python scripts/mutmut-to-json.py
+
+      - name: Build the report
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          DEFAULT_BRANCH: ${{ github.event.repository.default_branch }}
+        run: python3 scripts/quality_report.py --out site
+
+      - name: Add the report to the run summary
+        run: cat site/report.md >> "$GITHUB_STEP_SUMMARY"
+
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: site
+
+      - id: deploy
+        uses: actions/deploy-pages@v4
