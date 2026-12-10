@@ -12,7 +12,7 @@ e2e/run.sh -g "budget"  # csak a nevében "budget"-et tartalmazó tesztek
 
 Saját Compose-projektet (`home-ai-e2e`), saját env fájlt (`e2e/.env.e2e`) és saját köteteket használ,
 a valódi `.env`-hez nem nyúl. A 3080-as, 8080-as és 9000-es port kell hozzá a 127.0.0.1-en,
-ezért éles gépen ne futtasd. A GitHubon minden PR-nál lefut (`.github/workflows/e2e.yml`).
+ezért éles gépen ne futtasd. A GitHubon minden PR-nál és a `main` minden változásánál lefut (`.github/workflows/ci.yml`, `e2e` job), a CI-ben épített image-eken; csak zöld teszttel lehet mergelni.
 
 A hamis API viselkedését az üzenetbe írt jelölők vezérlik: `[hard]` (a router nehéz feladatnak látja),
 `[overload]` (a Claude 529-cel válaszol, a Geminire kell átállni), `[slow]` (lassan jön a válasz,
