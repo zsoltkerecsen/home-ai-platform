@@ -69,7 +69,7 @@ CI gates not applicable / not yet present (`ci-gates`):
 - 4b Diff coverage, 9 Report: no coverage XML yet.
 - 5 Rules / contract: n/a, the API contract is covered by the gateway tests.
 - 8 Security: no dependency audit or secret scan in CI yet `TODO(owner)`.
-- Branch protection on `main`: `TODO(owner)` (check which checks are required).
+- Branch protection on `main`: ruleset "main" active (checked 2026-12-10): pull request required (0 approvals), required checks `gateway` and `e2e`, force push and deletion blocked.
 
 ## Privacy and data
 - Personal data stored: chat content, files and accounts in MongoDB and LibreChat volumes; per-call usage log (user id, e-mail, conversation and message id, model, tokens, cost, no prompt text) and budgets in PostgreSQL; all on the VM disk. Family members include a minor.
